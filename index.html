@@ -2,57 +2,90 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#6c5ce7" />
   <title>KINF 聊天室</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
-    body { background: #f0f2f5; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    :root {
+      --purple: #6c5ce7;
+      --purple-deep: #5847cd;
+      --ink: #242239;
+      --muted: #57566c;
+      --line: #deddeb;
+      --surface: #f5f6fa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      color: var(--ink);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--surface); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--purple-deep); outline-offset: 3px; }
 
     /* 登入畫面 */
     #login-screen {
-      flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
-      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; padding: 24px; text-align: center;
+      flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; align-items: center;
+      background: radial-gradient(ellipse at 85% 100%, #8978ed, transparent 70%), linear-gradient(135deg, #5543c9, #6958df);
+      color: white; padding: 24px; text-align: center; overflow-y: auto;
     }
-    #login-screen h1 { font-size: 3rem; letter-spacing: 4px; margin-bottom: 8px; }
-    #login-screen p { opacity: 0.9; margin-bottom: 32px; font-size: 1rem; }
+    #login-screen h1 { font-size: clamp(2.5rem, 7vw, 4rem); line-height: 1; letter-spacing: 0.13em; margin-bottom: 12px; }
+    #login-screen p { margin-bottom: 30px; font-size: 1rem; letter-spacing: 0.12em; }
     #login-btn {
-      background: white; color: #1f2937; border: none; padding: 14px 28px; border-radius: 999px;
-      font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.2); transition: transform 0.1s;
+      background: white; color: var(--purple-deep); border: none; padding: 14px 28px; border-radius: 999px;
+      font-weight: 700; box-shadow: 0 8px 20px #25136b38;
     }
-    #login-btn:active { transform: scale(0.96); }
+    #login-btn:hover { background: #f5f2ff; }
+    #login-btn:focus-visible, #logout-btn:focus-visible { outline-color: white; }
 
     /* 聊天室主畫面 */
-    #chat-screen { display: none; flex-direction: column; height: 100dvh; background: #fff; max-width: 600px; width: 100%; margin: 0 auto; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+    #chat-screen { display: none; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
     header {
-      background: #4f46e5; color: white; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1); z-index: 10;
+      background: var(--purple); color: white; display: flex; justify-content: space-between; align-items: center;
+      padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
     }
     header h2 { font-size: 1.2rem; letter-spacing: 2px; }
-    #logout-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
+    #logout-btn { background: #3326774d; color: white; border: none; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 0.9rem; }
+    #logout-btn:hover { background: #33267780; }
 
-    #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #f8fafc; }
-    .msg-row { display: flex; flex-direction: column; max-width: 78%; }
-    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
-    .msg-row.other { align-self: flex-start; align-items: flex-start; }
-    .msg-sender { font-size: 0.75rem; color: #64748b; margin-bottom: 4px; padding: 0 4px; }
-    .msg-bubble {
-      padding: 10px 14px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; word-break: break-word;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    #messages {
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+      padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
     }
-    .msg-row.mine .msg-bubble { background: #4f46e5; color: white; border-bottom-right-radius: 4px; }
-    .msg-row.other .msg-bubble { background: white; color: #1e293b; border-bottom-left-radius: 4px; }
+    .chat-state { margin: auto; align-self: center; color: var(--muted); text-align: center; }
+    .msg-row { display: flex; align-items: flex-start; gap: 8px; max-width: min(85%, 42rem); }
+    .msg-row.mine { align-self: flex-end; flex-direction: row-reverse; }
+    .msg-row.other { align-self: flex-start; }
+    .avatar {
+      position: relative; display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
+      border-radius: 50%; overflow: hidden; background: #e8e4fb; color: #4b3a9e; font-size: 0.8rem; font-weight: 700;
+    }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #e8e4fb; }
+    .msg-content { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+    .msg-row.mine .msg-content { align-items: flex-end; }
+    .msg-sender { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; overflow-wrap: anywhere; }
+    .msg-bubble {
+      max-width: 100%; padding: 10px 14px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .msg-row.mine .msg-bubble { background: var(--purple-deep); color: white; border-top-right-radius: 4px; }
+    .msg-row.other .msg-bubble { background: white; color: var(--ink); border-top-left-radius: 4px; box-shadow: 0 1px 3px #24223914; }
 
     /* 輸入列 */
-    #chat-form { display: flex; padding: 10px 12px; background: white; border-top: 1px solid #e2e8f0; gap: 8px; }
+    #chat-form {
+      display: flex; align-items: center; gap: 8px; background: white; border-top: 1px solid var(--line);
+      padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
     #msg-input {
-      flex: 1; padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 1rem; outline: none;
+      flex: 1; min-width: 0; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; color: inherit;
     }
-    #msg-input:focus { border-color: #4f46e5; }
+    #msg-input:focus { border-color: var(--purple-deep); outline-offset: 0; }
     #send-btn {
-      background: #4f46e5; color: white; border: none; padding: 0 20px; border-radius: 999px; font-weight: 600; cursor: pointer;
+      display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 50%; border: none;
+      background: var(--purple-deep); color: white;
     }
-    #send-btn:disabled { background: #94a3b8; }
+    #send-btn:hover { background: #4b3aaf; }
   </style>
 </head>
 <body>
@@ -60,20 +93,24 @@
   <!-- 登入畫面 -->
   <div id="login-screen">
     <h1>KINF</h1>
-    <p>摯友與朋友的專屬聊天室</p>
-    <button id="login-btn">使用 Google 帳號登入</button>
+    <p>專屬聊天室</p>
+    <button id="login-btn" type="button">使用 Google 帳號登入</button>
   </div>
 
   <!-- 聊天室主畫面 -->
   <div id="chat-screen">
     <header>
       <h2>KINF</h2>
-      <button id="logout-btn">登出</button>
+      <button id="logout-btn" type="button">登出</button>
     </header>
-    <div id="messages"></div>
+    <div id="messages" role="log" aria-label="聊天訊息"></div>
     <form id="chat-form">
-      <input type="text" id="msg-input" placeholder="輸入訊息..." autocomplete="off" />
-      <button type="submit" id="send-btn">傳送</button>
+      <input type="text" id="msg-input" placeholder="輸入訊息..." aria-label="輸入訊息" autocomplete="off" enterkeyhint="send" />
+      <button type="submit" id="send-btn" aria-label="傳送訊息">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
+        </svg>
+      </button>
     </form>
   </div>
 
@@ -123,6 +160,9 @@
 
     // 監聽登入狀態
     onAuthStateChanged(auth, (user) => {
+      if (unsubscribe) unsubscribe();
+      unsubscribe = null;
+      messagesDiv.replaceChildren();
       currentUser = user;
       if (user) {
         loginScreen.style.display = "none";
@@ -131,33 +171,60 @@
       } else {
         loginScreen.style.display = "flex";
         chatScreen.style.display = "none";
-        if (unsubscribe) unsubscribe();
       }
     });
+
+    function makeAvatar(displayName, photoURL) {
+      const avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = Array.from(displayName.trim())[0]?.toLocaleUpperCase() || "？";
+
+      if (typeof photoURL !== "string" || !photoURL.startsWith("https://")) return avatar;
+
+      const photo = document.createElement("img");
+      photo.alt = "";
+      photo.referrerPolicy = "no-referrer";
+      photo.addEventListener("load", () => avatar.appendChild(photo), { once: true });
+      photo.src = photoURL;
+      return avatar;
+    }
 
     // 即時監聽訊息
     function listenMessages() {
       const q = query(collection(db, "messages"), orderBy("createdAt", "asc"));
       unsubscribe = onSnapshot(q, (snapshot) => {
-        messagesDiv.innerHTML = "";
+        const rows = document.createDocumentFragment();
         snapshot.forEach((doc) => {
           const data = doc.data();
           const isMine = currentUser && data.uid === currentUser.uid;
+          const displayName = typeof data.displayName === "string" ? data.displayName.trim() : "";
+          const senderName = isMine ? "我" : (displayName || "使用者");
           const row = document.createElement("div");
           row.className = `msg-row ${isMine ? "mine" : "other"}`;
 
+          const avatar = makeAvatar(displayName || senderName, (isMine && currentUser.photoURL) || data.photoURL);
+          const content = document.createElement("div");
+          content.className = "msg-content";
           const sender = document.createElement("div");
           sender.className = "msg-sender";
-          sender.textContent = isMine ? "我" : (data.displayName || "朋友");
+          sender.textContent = senderName;
 
           const bubble = document.createElement("div");
           bubble.className = "msg-bubble";
           bubble.textContent = data.text;
 
-          row.appendChild(sender);
-          row.appendChild(bubble);
-          messagesDiv.appendChild(row);
+          content.append(sender, bubble);
+          row.append(avatar, content);
+          rows.appendChild(row);
         });
+        if (!rows.hasChildNodes()) {
+          const empty = document.createElement("p");
+          empty.className = "chat-state";
+          empty.textContent = "還沒有訊息，先打個招呼吧！";
+          rows.appendChild(empty);
+        }
+        messagesDiv.replaceChildren(rows);
         messagesDiv.scrollTop = messagesDiv.scrollHeight;
       });
     }
