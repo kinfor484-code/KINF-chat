@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KINF 聊天室</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    body { background: #f0f2f5; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* 登入畫面 */
+    #login-screen {
+      flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; padding: 24px; text-align: center;
+    }
+    #login-screen h1 { font-size: 3rem; letter-spacing: 4px; margin-bottom: 8px; }
+    #login-screen p { opacity: 0.9; margin-bottom: 32px; font-size: 1rem; }
+    #login-btn {
+      background: white; color: #1f2937; border: none; padding: 14px 28px; border-radius: 999px;
+      font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2); transition: transform 0.1s;
+    }
+    #login-btn:active { transform: scale(0.96); }
+
+    /* 聊天室主畫面 */
+    #chat-screen { display: none; flex-direction: column; height: 100dvh; background: #fff; max-width: 600px; width: 100%; margin: 0 auto; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+    header {
+      background: #4f46e5; color: white; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1); z-index: 10;
+    }
+    header h2 { font-size: 1.2rem; letter-spacing: 2px; }
+    #logout-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
+
+    #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #f8fafc; }
+    .msg-row { display: flex; flex-direction: column; max-width: 78%; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+    .msg-sender { font-size: 0.75rem; color: #64748b; margin-bottom: 4px; padding: 0 4px; }
+    .msg-bubble {
+      padding: 10px 14px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; word-break: break-word;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .msg-row.mine .msg-bubble { background: #4f46e5; color: white; border-bottom-right-radius: 4px; }
+    .msg-row.other .msg-bubble { background: white; color: #1e293b; border-bottom-left-radius: 4px; }
+
+    /* 輸入列 */
+    #chat-form { display: flex; padding: 10px 12px; background: white; border-top: 1px solid #e2e8f0; gap: 8px; }
+    #msg-input {
+      flex: 1; padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 1rem; outline: none;
+    }
+    #msg-input:focus { border-color: #4f46e5; }
+    #send-btn {
+      background: #4f46e5; color: white; border: none; padding: 0 20px; border-radius: 999px; font-weight: 600; cursor: pointer;
+    }
+    #send-btn:disabled { background: #94a3b8; }
+  </style>
+</head>
+<body>
+
+  <!-- 登入畫面 -->
+  <div id="login-screen">
+    <h1>KINF</h1>
+    <p>摯友與朋友的專屬聊天室</p>
+    <button id="login-btn">使用 Google 帳號登入</button>
+  </div>
+
+  <!-- 聊天室主畫面 -->
+  <div id="chat-screen">
+    <header>
+      <h2>KINF</h2>
+      <button id="logout-btn">登出</button>
+    </header>
+    <div id="messages"></div>
+    <form id="chat-form">
+      <input type="text" id="msg-input" placeholder="輸入訊息..." autocomplete="off" />
+      <button type="submit" id="send-btn">傳送</button>
+    </form>
+  </div>
+
+  <!-- 載入 Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // 你的 KINF Firebase 設定
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdlHOuENjJJP83i5kPyy8Fv4at88dfoc8",
+      authDomain: "kinf-98007.firebaseapp.com",
+      projectId: "kinf-98007",
+      storageBucket: "kinf-98007.firebasestorage.app",
+      messagingSenderId: "120336343547",
+      appId: "1:120336343547:web:dfa33d6c79a57fac17eb5e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    const loginScreen = document.getElementById("login-screen");
+    const chatScreen = document.getElementById("chat-screen");
+    const loginBtn = document.getElementById("login-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const messagesDiv = document.getElementById("messages");
+    const chatForm = document.getElementById("chat-form");
+    const msgInput = document.getElementById("msg-input");
+
+    let currentUser = null;
+    let unsubscribe = null;
+
+    // 登入
+    loginBtn.addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        alert("登入失敗：" + err.message);
+      }
+    });
+
+    // 登出
+    logoutBtn.addEventListener("click", () => signOut(auth));
+
+    // 監聽登入狀態
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        loginScreen.style.display = "none";
+        chatScreen.style.display = "flex";
+        listenMessages();
+      } else {
+        loginScreen.style.display = "flex";
+        chatScreen.style.display = "none";
+        if (unsubscribe) unsubscribe();
+      }
+    });
+
+    // 即時監聽訊息
+    function listenMessages() {
+      const q = query(collection(db, "messages"), orderBy("createdAt", "asc"));
+      unsubscribe = onSnapshot(q, (snapshot) => {
+        messagesDiv.innerHTML = "";
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          const isMine = currentUser && data.uid === currentUser.uid;
+          const row = document.createElement("div");
+          row.className = `msg-row ${isMine ? "mine" : "other"}`;
+
+          const sender = document.createElement("div");
+          sender.className = "msg-sender";
+          sender.textContent = isMine ? "我" : (data.displayName || "朋友");
+
+          const bubble = document.createElement("div");
+          bubble.className = "msg-bubble";
+          bubble.textContent = data.text;
+
+          row.appendChild(sender);
+          row.appendChild(bubble);
+          messagesDiv.appendChild(row);
+        });
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      });
+    }
+
+    // 傳送訊息
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text || !currentUser) return;
+      msgInput.value = "";
+      try {
+        await addDoc(collection(db, "messages"), {
+          text,
+          uid: currentUser.uid,
+          displayName: currentUser.displayName || currentUser.email,
+          createdAt: serverTimestamp()
+        });
+      } catch (err) {
+        alert("傳送失敗：" + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
