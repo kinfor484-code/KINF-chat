@@ -153,7 +153,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
-    let allReports = [], currentUser = null, pendingReportTarget = null, allMembers = [], allRooms = [], allMessages = [], activeRoomId = "general";
+    let allReports = [], allPosts = [], currentUser = null, isAdmin = false, pendingReportTarget = null, allMembers = [], allRooms = [], allMessages = [], activeRoomId = "general";
 
     const $ = id => document.getElementById(id);
     const showToast = msg => { const el = $("toast"); el.textContent = msg; el.classList.remove("hidden"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add("hidden"), 2500); };
@@ -218,6 +218,18 @@
     $("chat-input").onkeydown = e => { if (e.key === "Enter") sendChat(); };
     $("member-search").oninput = renderMembers;
 
+    function renderPosts() {
+      const el = $("posts-list");
+      if (!allPosts.length) { el.innerHTML = `<div class="empty-state">還沒有動態，來發第一篇吧！</div>`; return; }
+      el.innerHTML = allPosts.map(p => {
+        const mine = p.authorUid === currentUser?.uid;
+        const canDel = mine || isAdmin;
+        return `<div class="card"><div class="post-header"><div class="user-row">${p.authorPhoto?`<img src="${esc(p.authorPhoto)}" class="avatar"/>`:`<div class="avatar">${esc((p.authorName||"K")[0])}</div>`}<div><div class="user-name">${esc(p.authorName||"KINF 成員")}</div><div class="timestamp">${fmtTime(p.createdAt)}</div></div></div><div style="display:flex;gap:6px;">${canDel?`<button class="btn btn-secondary btn-sm" data-dp="${p.id}">刪除</button>`:""}${!mine?`<button class="btn btn-danger btn-sm" data-rp="${p.id}">🚩 檢舉</button>`:""}</div></div><div class="post-content">${esc(p.text)}</div></div>`;
+      }).join("");
+      el.querySelectorAll("[data-dp]").forEach(b => b.onclick = async () => { if (!confirm("確定刪除這則動態嗎？")) return; await deleteDoc(doc(db, "posts", b.dataset.dp)); showToast("已刪除貼文"); });
+      el.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { const p = allPosts.find(x => x.id === b.dataset.rp); if (p) openReport({ type: "post", id: p.id, content: p.text, author: p.authorName }); });
+    }
+
     function renderRooms() {
       const list = [{ id: "general", name: "公共大廳" }, ...allRooms];
       const cur = list.find(r => r.id === activeRoomId) || list[0];
@@ -241,9 +253,11 @@
       if (!msgs.length) { box.innerHTML = `<div class="empty-state">這個聊天室還沒有訊息</div>`; return; }
       box.innerHTML = msgs.map(m => {
         const mine = m.authorUid === currentUser?.uid;
-        return `<div class="msg ${mine?"mine":""}"><div class="msg-meta"><span>${esc(m.authorName||"成員")} · ${fmtTime(m.createdAt)}</span>${!mine?`<button style="background:none;border:none;cursor:pointer;font-size:11px;padding:0;" data-rm="${m.id}">🚩</button>`:""}</div><div class="msg-bubble">${esc(m.text)}</div></div>`;
+        const canDel = mine || isAdmin;
+        return `<div class="msg ${mine?"mine":""}"><div class="msg-meta"><span>${esc(m.authorName||"成員")} · ${fmtTime(m.createdAt)}</span>${canDel?`<button style="background:none;border:none;cursor:pointer;font-size:11px;padding:0;color:var(--danger);" data-dm="${m.id}">刪除</button>`:""}${!mine?`<button style="background:none;border:none;cursor:pointer;font-size:11px;padding:0;" data-rm="${m.id}">🚩</button>`:""}</div><div class="msg-bubble">${esc(m.text)}</div></div>`;
       }).join("");
       box.scrollTop = box.scrollHeight;
+      box.querySelectorAll("[data-dm]").forEach(b => b.onclick = async () => { if (!confirm("確定刪除這則訊息嗎？")) return; await deleteDoc(doc(db, "messages", b.dataset.dm)); showToast("已刪除訊息"); });
       box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const m = msgs.find(x => x.id === b.dataset.rm); if (m) openReport({ type: "message", id: m.id, content: m.text, author: m.authorName }); });
     }
 
@@ -267,21 +281,16 @@
     }
 
     function initListeners() {
-      onSnapshot(collection(db, "posts"), snap => {
-        const posts = []; snap.forEach(d => posts.push({ id: d.id, ...d.data() }));
-        posts.sort((a, b) => getMs(b.createdAt) - getMs(a.createdAt));
-        const el = $("posts-list");
-        if (!posts.length) { el.innerHTML = `<div class="empty-state">還沒有動態，來發第一篇吧！</div>`; return; }
-        el.innerHTML = posts.map(p => `<div class="card"><div class="post-header"><div class="user-row">${p.authorPhoto?`<img src="${esc(p.authorPhoto)}" class="avatar"/>`:`<div class="avatar">${esc((p.authorName||"K")[0])}</div>`}<div><div class="user-name">${esc(p.authorName||"KINF 成員")}</div><div class="timestamp">${fmtTime(p.createdAt)}</div></div></div>${p.authorUid===currentUser?.uid?`<button class="btn btn-secondary btn-sm" data-dp="${p.id}">刪除</button>`:`<button class="btn btn-danger btn-sm" data-rp="${p.id}">🚩 檢舉</button>`}</div><div class="post-content">${esc(p.text)}</div></div>`).join("");
-        el.querySelectorAll("[data-dp]").forEach(b => b.onclick = async () => { await deleteDoc(doc(db, "posts", b.dataset.dp)); showToast("已刪除貼文"); });
-        el.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { const p = posts.find(x => x.id === b.dataset.rp); if (p) openReport({ type: "post", id: p.id, content: p.text, author: p.authorName }); });
-      });
+      onSnapshot(collection(db, "posts"), snap => { allPosts = []; snap.forEach(d => allPosts.push({ id: d.id, ...d.data() })); allPosts.sort((a, b) => getMs(b.createdAt) - getMs(a.createdAt)); renderPosts(); });
       onSnapshot(collection(db, "rooms"), snap => { allRooms = []; snap.forEach(d => allRooms.push({ id: d.id, ...d.data() })); allRooms.sort((a, b) => getMs(a.createdAt) - getMs(b.createdAt)); renderRooms(); });
       onSnapshot(collection(db, "messages"), snap => { allMessages = []; snap.forEach(d => allMessages.push({ id: d.id, ...d.data() })); allMessages.sort((a, b) => getMs(a.createdAt) - getMs(b.createdAt)); renderMsgs(); });
       onSnapshot(collection(db, "users"), snap => { allMembers = []; snap.forEach(d => allMembers.push(d.data())); renderMembers(); });
       checkIsAdmin(currentUser?.email).then(ok => {
+        isAdmin = ok;
         if (!ok) return;
         $("open-admin-btn").style.display = "flex";
+        renderPosts();
+        renderMsgs();
         onSnapshot(collection(db, "reports"), snap => { allReports = []; snap.forEach(d => allReports.push({ id: d.id, ...d.data() })); allReports.sort((a, b) => getMs(b.createdAt) - getMs(a.createdAt)); renderAdmin(); });
       });
     }
