@@ -141,7 +141,7 @@
       appId: "1:120336343547:web:dfa33d6c79a57fac17eb5e"
     };
 
-    const ADMIN_HASH = "e4d9be4219d1c26f72c3ceeea0e1c0bb6e849ad73f831b3b5ea33c78c83b83be0755328801ac0c99582c94054d25c777957d2db14f007cbebcc802c5b4382417";
+    const ADMIN_HASH = "28420f4e6e0f04fdef370136720846a00a2d46376dc585371088dfa843058448c49e3406188aabe32cf59965d95e5b3de0665f51c8e746706414f5f39e0730b1";
     async function checkIsAdmin(email) {
       if (!email) return false;
       const buf = await crypto.subtle.digest("SHA-512", new TextEncoder().encode(email.trim().toLowerCase()));
