@@ -86,7 +86,47 @@
     .view { display: none; flex: 1; overflow-y: auto; padding: 12px; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* Feed View */
+    /* Feed Tabs (探索 / 好友) */
+    .feed-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .feed-tabs-left { display: flex; flex: 1; gap: 4px; }
+    .feed-tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .feed-tab-btn.active {
+      background: #eef2ff;
+      color: var(--primary-dark);
+    }
+    .sort-select {
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Feed Composer */
     .post-composer {
       background: var(--card);
       border-radius: 12px;
@@ -135,6 +175,23 @@
       justify-content: space-between;
       align-items: center;
       margin-top: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .composer-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .privacy-select {
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
     }
     .icon-btn {
       background: #f3f4f6;
@@ -186,7 +243,15 @@
     .post-author { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .post-author img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
     .post-author .name { font-weight: 600; font-size: 0.95rem; }
-    .post-author .time { font-size: 0.75rem; color: var(--muted); }
+    .post-author .time { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .vis-badge {
+      background: #f3f4f6;
+      color: var(--muted);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
     .delete-icon-btn {
       background: none;
       border: none;
@@ -543,6 +608,17 @@
 
     <!-- Feed View -->
     <section id="view-feed" class="view active">
+      <div class="feed-tabs-bar">
+        <div class="feed-tabs-left">
+          <button class="feed-tab-btn active" id="tab-explore">🌍 探索</button>
+          <button class="feed-tab-btn" id="tab-friends">👥 好友</button>
+        </div>
+        <select class="sort-select" id="explore-sort" title="探索排序">
+          <option value="latest">最新</option>
+          <option value="popular">熱門</option>
+        </select>
+      </div>
+
       <div class="post-composer">
         <textarea id="post-input" placeholder="分享此刻的想法..."></textarea>
         <div id="post-img-preview" class="img-preview-wrap" style="display:none;">
@@ -551,10 +627,17 @@
         </div>
         <div class="composer-footer">
           <label class="icon-btn" for="post-img-input">
-            📷 選擇圖片
+            📷 圖片
             <input type="file" id="post-img-input" accept="image/*" style="display:none;">
           </label>
-          <button class="primary-btn" id="post-submit-btn">發佈貼文</button>
+          <div class="composer-right">
+            <select class="privacy-select" id="post-visibility" title="誰可以看到這篇貼文">
+              <option value="public">🌍 公開</option>
+              <option value="friends">👥 僅限好友</option>
+              <option value="private">🔒 僅限自己</option>
+            </select>
+            <button class="primary-btn" id="post-submit-btn">發佈</button>
+          </div>
         </div>
       </div>
       <div id="feed-list"></div>
@@ -583,7 +666,7 @@
     <!-- Members View -->
     <section id="view-members" class="view">
       <div style="font-size:0.82rem; color:var(--muted); margin:2px 4px 10px;">
-        點擊成員即可查看他的個人主頁與所有貼文
+        點擊成員即可查看他的個人主頁與公開貼文
       </div>
       <div id="members-list"></div>
     </section>
@@ -650,7 +733,7 @@
         </div>
         <div class="pledge-item">
           <h5>3. 你的內容，你作主</h5>
-          <p>你隨時可以刪除自己發出的貼文與聊天訊息。未來我們也會持續加入「發文隱私（公開／僅限好友／僅限自己）」與「一鍵檢舉／封鎖」功能，讓這個空間更自在、更安心。</p>
+          <p>你隨時可以選擇貼文的隱私對象（公開／僅限好友／僅限自己），也能刪除自己發出的貼文與聊天訊息，讓這個空間更自在、更安心。</p>
         </div>
       </div>
     </div>
@@ -671,7 +754,7 @@
           <div class="stats-row" style="margin:12px 0 0;">
             <div class="stat-box">
               <strong id="up-post-count">0</strong>
-              <span>貼文數</span>
+              <span>可見貼文</span>
             </div>
             <div class="stat-box">
               <strong id="up-msg-count">0</strong>
@@ -716,6 +799,8 @@
     let currentUser = null;
     let currentRoomId = "lobby";
     let currentRoomData = { id: "lobby", name: "大廳", createdBy: null };
+    let currentFeedTab = "explore"; // "explore" | "friends"
+    let exploreSort = "latest";     // "latest" | "popular"
     let allRooms = [];
     let allPosts = [];
     let allMessages = [];
@@ -738,12 +823,41 @@
       if (!ts) return Date.now();
       return ts.toMillis ? ts.toMillis() : (ts.toDate ? ts.toDate().getTime() : Number(ts) || 0);
     }
+    function getVisLabel(vis) {
+      if (vis === "friends") return "👥 好友";
+      if (vis === "private") return "🔒 自己";
+      return "🌍 公開";
+    }
     function openLightbox(src) {
       document.getElementById("lightbox-img").src = src;
       document.getElementById("lightbox").classList.add("open");
     }
     document.getElementById("lightbox").onclick = () => {
       document.getElementById("lightbox").classList.remove("open");
+    };
+
+    // Feed Tab Switching
+    const tabExploreBtn = document.getElementById("tab-explore");
+    const tabFriendsBtn = document.getElementById("tab-friends");
+    const exploreSortEl = document.getElementById("explore-sort");
+
+    tabExploreBtn.onclick = () => {
+      currentFeedTab = "explore";
+      tabExploreBtn.classList.add("active");
+      tabFriendsBtn.classList.remove("active");
+      exploreSortEl.style.display = "inline-block";
+      renderFeed();
+    };
+    tabFriendsBtn.onclick = () => {
+      currentFeedTab = "friends";
+      tabFriendsBtn.classList.add("active");
+      tabExploreBtn.classList.remove("active");
+      exploreSortEl.style.display = "none";
+      renderFeed();
+    };
+    exploreSortEl.onchange = (e) => {
+      exploreSort = e.target.value;
+      renderFeed();
     };
 
     // Modals: 安心公約
@@ -775,17 +889,23 @@
 
     function renderUserProfileModal() {
       if (!viewingProfileUid) return;
+      const isMe = viewingProfileUid === currentUser?.uid;
       const m = membersMap[viewingProfileUid] || {
-        name: viewingProfileUid === currentUser?.uid ? (currentUser.displayName || "成員") : "成員",
-        photo: viewingProfileUid === currentUser?.uid ? (currentUser.photoURL || "") : "",
-        email: viewingProfileUid === currentUser?.uid ? (currentUser.email || "") : ""
+        name: isMe ? (currentUser.displayName || "成員") : "成員",
+        photo: isMe ? (currentUser.photoURL || "") : "",
+        email: isMe ? (currentUser.email || "") : ""
       };
       document.getElementById("up-header-title").textContent = `${m.name || "成員"} 的主頁`;
       document.getElementById("up-avatar").src = m.photo || "";
       document.getElementById("up-name").textContent = m.name || "成員";
       document.getElementById("up-email").textContent = m.email || "";
 
-      const userPosts = allPosts.filter(p => p.uid === viewingProfileUid);
+      // 自己的主頁可看全部；別人的主頁暫時只顯示公開貼文（未來串接好友系統後開放僅限好友）
+      const userPosts = allPosts.filter(p => {
+        if (p.uid !== viewingProfileUid) return false;
+        if (isMe) return true;
+        return p._visibility === "public";
+      });
       const userMsgCount = allMessages.filter(msg => msg.uid === viewingProfileUid).length;
       document.getElementById("up-post-count").textContent = userPosts.length;
       document.getElementById("up-msg-count").textContent = userMsgCount;
@@ -793,7 +913,7 @@
       const list = document.getElementById("up-posts-list");
       list.innerHTML = "";
       if (userPosts.length === 0) {
-        list.innerHTML = `<div class="empty-hint">目前還沒有發佈任何貼文</div>`;
+        list.innerHTML = `<div class="empty-hint">目前沒有可顯示的貼文</div>`;
         return;
       }
       userPosts.forEach(p => list.appendChild(createPostCard(p, "up-")));
@@ -856,7 +976,7 @@
       }
     });
 
-    // Tabs
+    // Bottom Tabs
     const tabTitles = { feed: "KINF 動態牆", chat: "KINF 聊天室", members: "社群成員", profile: "個人頁面" };
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.onclick = () => {
@@ -872,8 +992,6 @@
     // 建立貼文卡片（動態牆與個人主頁共用）
     function createPostCard(p, prefix = "feed-") {
       const pid = p.id;
-      const authorName = p._name;
-      const authorPhoto = p._photo;
       const likes = p.likes || [];
       const isLiked = likes.includes(currentUser.uid);
       const comments = p.comments || [];
@@ -883,10 +1001,13 @@
       card.innerHTML = `
         <div class="post-header">
           <div class="post-author">
-            <img src="${escapeHtml(authorPhoto)}" alt="">
+            <img src="${escapeHtml(p._photo)}" alt="">
             <div>
-              <div class="name">${escapeHtml(authorName)}</div>
-              <div class="time">${formatTime(p.createdAt)}</div>
+              <div class="name">${escapeHtml(p._name)}</div>
+              <div class="time">
+                <span>${formatTime(p.createdAt)}</span>
+                <span class="vis-badge">${getVisLabel(p._visibility)}</span>
+              </div>
             </div>
           </div>
           ${p.uid === currentUser.uid ? `<button class="delete-icon-btn" title="刪除貼文" data-del-post="${pid}">🗑</button>` : ""}
@@ -948,14 +1069,46 @@
       return card;
     }
 
+    function renderFeed() {
+      const list = document.getElementById("feed-list");
+      list.innerHTML = "";
+      let filtered = [];
+
+      if (currentFeedTab === "explore") {
+        // 探索：所有公開貼文
+        filtered = allPosts.filter(p => p._visibility === "public");
+        if (exploreSort === "popular") {
+          filtered.sort((a, b) => {
+            const scoreA = (a.likes?.length || 0) + (a.comments?.length || 0);
+            const scoreB = (b.likes?.length || 0) + (b.comments?.length || 0);
+            if (scoreB !== scoreA) return scoreB - scoreA;
+            return getMillis(b.createdAt) - getMillis(a.createdAt);
+          });
+        } else {
+          filtered.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
+        }
+      } else {
+        // 好友：目前尚未串接加好友系統，先顯示自己發的「公開／僅限好友」貼文 + 未來好友貼文
+        filtered = allPosts.filter(p => p.uid === currentUser.uid && p._visibility !== "private");
+        filtered.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
+      }
+
+      if (filtered.length === 0) {
+        list.innerHTML = currentFeedTab === "friends"
+          ? `<div class="empty-hint">目前好友圈還沒有貼文 ✨<br><small>試著發一篇「👥 僅限好友」或等後續加上加好友功能吧！</small></div>`
+          : `<div class="empty-hint">探索廣場還沒有公開貼文，來發第一篇吧！</div>`;
+        return;
+      }
+
+      filtered.forEach(p => list.appendChild(createPostCard(p, "feed-")));
+    }
+
     function initListeners() {
-      // Posts (相容舊欄位 displayName / photoURL)
+      // Posts (相容舊欄位 displayName / photoURL，並把沒設 visibility 的舊文視為 public)
       const postsQ = query(collection(db, "posts"), orderBy("createdAt", "desc"));
       onSnapshot(postsQ, (snap) => {
         allPosts = [];
         let myPosts = 0;
-        const list = document.getElementById("feed-list");
-        list.innerHTML = "";
         snap.forEach(docSnap => {
           const p = docSnap.data();
           const authorName = p.name || p.displayName || "成員";
@@ -963,11 +1116,16 @@
           if (p.uid === currentUser.uid) myPosts++;
           if (p.uid) membersMap[p.uid] = { uid: p.uid, name: authorName, photo: authorPhoto, email: p.email || "" };
 
-          const postObj = { id: docSnap.id, ...p, _name: authorName, _photo: authorPhoto };
-          allPosts.push(postObj);
-          list.appendChild(createPostCard(postObj, "feed-"));
+          allPosts.push({
+            id: docSnap.id,
+            ...p,
+            _name: authorName,
+            _photo: authorPhoto,
+            _visibility: p.visibility || "public"
+          });
         });
         document.getElementById("stat-posts").textContent = myPosts;
+        renderFeed();
         renderMembers();
         if (viewingProfileUid) renderUserProfileModal();
       });
@@ -1028,10 +1186,11 @@
       document.getElementById("post-img-preview").style.display = "none";
     };
 
-    // Publish Post
+    // Publish Post (含隱私設定 visibility)
     document.getElementById("post-submit-btn").onclick = async () => {
       const inp = document.getElementById("post-input");
       const text = inp.value.trim();
+      const visibility = document.getElementById("post-visibility").value;
       if (!text && !pendingPostImage) return;
       const btn = document.getElementById("post-submit-btn");
       btn.disabled = true;
@@ -1044,6 +1203,7 @@
           email: currentUser.email || "",
           text,
           image: pendingPostImage || null,
+          visibility,
           likes: [],
           comments: [],
           createdAt: serverTimestamp()
@@ -1051,11 +1211,14 @@
         inp.value = "";
         pendingPostImage = null;
         document.getElementById("post-img-preview").style.display = "none";
+        if (visibility === "private") {
+          alert("已發佈為「🔒 僅限自己」，可以在你的個人主頁查看！");
+        }
       } catch (err) {
         alert("發佈失敗：" + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "發佈貼文";
+        btn.textContent = "發佈";
       }
     };
 
