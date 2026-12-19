@@ -55,6 +55,16 @@
       gap: 10px;
       box-shadow: 0 4px 14px rgba(0,0,0,0.2);
     }
+    .login-pledge {
+      margin-top: 24px;
+      max-width: 320px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      opacity: 0.85;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
 
     /* App Shell */
     #app { display: none; flex: 1; flex-direction: column; height: 100dvh; overflow: hidden; }
@@ -69,7 +79,7 @@
     }
     header h2 { font-size: 1.15rem; color: var(--primary-dark); font-weight: 700; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
-    .user-chip { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+    .user-chip { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
     .user-chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 
     /* Views */
@@ -173,7 +183,7 @@
       justify-content: space-between;
       margin-bottom: 8px;
     }
-    .post-author { display: flex; align-items: center; gap: 10px; }
+    .post-author { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .post-author img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
     .post-author .name { font-weight: 600; font-size: 0.95rem; }
     .post-author .time { font-size: 0.75rem; color: var(--muted); }
@@ -297,10 +307,11 @@
     }
     .msg { display: flex; gap: 8px; max-width: 85%; }
     .msg.mine { align-self: flex-end; flex-direction: row-reverse; }
-    .msg img.avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .msg img.avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; cursor: pointer; }
     .msg-content { display: flex; flex-direction: column; gap: 2px; }
     .msg.mine .msg-content { align-items: flex-end; }
     .msg-meta { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); }
+    .msg-meta span { cursor: pointer; }
     .msg-bubble {
       background: var(--card);
       padding: 8px 12px;
@@ -357,13 +368,42 @@
       gap: 12px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
+    .member-card { cursor: pointer; justify-content: space-between; }
+    .member-card:active { background: #f9fafb; }
+    .member-card-left { display: flex; align-items: center; gap: 12px; }
     .member-card img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+    .member-arrow { color: var(--muted); font-size: 1.1rem; }
+
     .profile-card { flex-direction: column; text-align: center; padding: 24px 16px; }
     .profile-card img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; margin-bottom: 8px; }
     .stats-row { display: flex; gap: 24px; margin: 16px 0; }
     .stat-box { text-align: center; }
     .stat-box strong { display: block; font-size: 1.3rem; color: var(--primary-dark); }
     .stat-box span { font-size: 0.8rem; color: var(--muted); }
+
+    .pledge-card-btn {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: var(--primary-dark);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .pledge-card-btn small {
+      display: block;
+      font-weight: 400;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
     /* Bottom Nav */
     nav.bottom-nav {
@@ -389,6 +429,77 @@
     .nav-btn span.ico { font-size: 1.2rem; }
     .nav-btn.active { color: var(--primary-dark); font-weight: 700; }
 
+    /* Modal (安心公約 & 個人主頁) */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 900;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet {
+      background: var(--bg);
+      border-radius: 18px 18px 0 0;
+      height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.18);
+    }
+    .modal-header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .modal-header h3 { font-size: 1.05rem; color: var(--text); }
+    .close-btn {
+      background: #f3f4f6;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+    .pledge-hero {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      border-radius: 14px;
+      padding: 20px 16px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .pledge-hero h4 { font-size: 1.2rem; margin-bottom: 8px; }
+    .pledge-hero p { font-size: 0.92rem; line-height: 1.6; opacity: 0.95; }
+    .pledge-item {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .pledge-item h5 { font-size: 0.96rem; color: var(--primary-dark); margin-bottom: 6px; }
+    .pledge-item p { font-size: 0.88rem; line-height: 1.55; color: var(--text); }
+    .empty-hint {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 16px;
+      font-size: 0.9rem;
+    }
+
     /* Lightbox */
     #lightbox {
       display: none;
@@ -413,6 +524,9 @@
     <button class="google-btn" id="login-btn">
       <span>🔐</span> 使用 Google 帳號登入
     </button>
+    <div class="login-pledge" id="login-pledge-link">
+      🛡️ 查看 KINF 安心公約：AI 只負責擋下危險，每一個封號與刪除，都必須經過真人的眼睛。
+    </div>
   </div>
 
   <!-- Main App -->
@@ -420,7 +534,7 @@
     <header>
       <h2 id="header-title">KINF 動態牆</h2>
       <div class="header-actions">
-        <div class="user-chip">
+        <div class="user-chip" id="header-user-chip">
           <img id="header-avatar" src="" alt="">
           <span id="header-name"></span>
         </div>
@@ -468,6 +582,9 @@
 
     <!-- Members View -->
     <section id="view-members" class="view">
+      <div style="font-size:0.82rem; color:var(--muted); margin:2px 4px 10px;">
+        點擊成員即可查看他的個人主頁與所有貼文
+      </div>
       <div id="members-list"></div>
     </section>
 
@@ -487,8 +604,19 @@
             <span>訊息數</span>
           </div>
         </div>
-        <button class="danger-btn" id="logout-btn" style="padding:10px 24px; font-size:0.9rem;">登出帳號</button>
+        <div style="display:flex; gap:10px;">
+          <button class="primary-btn" id="view-my-wall-btn" style="padding:9px 18px; font-size:0.88rem;">我的個人主頁</button>
+          <button class="danger-btn" id="logout-btn" style="padding:9px 18px; font-size:0.88rem;">登出帳號</button>
+        </div>
       </div>
+
+      <button class="pledge-card-btn" id="open-pledge-btn">
+        <div>
+          🛡️ KINF 安心公約
+          <small>了解我們如何保護你：真人決定封號與刪除</small>
+        </div>
+        <span>›</span>
+      </button>
     </section>
 
     <!-- Bottom Nav -->
@@ -498,6 +626,62 @@
       <button class="nav-btn" data-tab="members"><span class="ico">👥</span>成員</button>
       <button class="nav-btn" data-tab="profile"><span class="ico">👤</span>我的</button>
     </nav>
+  </div>
+
+  <!-- KINF 安心公約 Modal -->
+  <div class="modal-overlay" id="pledge-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🛡️ KINF 安心公約</h3>
+        <button class="close-btn" id="close-pledge-btn">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="pledge-hero">
+          <h4>你的去留，由真人守護</h4>
+          <p>「在 KINF，AI 只負責擋下危險，沒有權力決定你的去留；每一個封號與刪除，都必須經過真人的眼睛。」</p>
+        </div>
+        <div class="pledge-item">
+          <h5>1. 拒絕冰冷的自動誤封</h5>
+          <p>我們不讓演算法或自動化工具直接刪除你的回憶、貼文或帳號。任何檢舉案件都會先進入待審清單，由真人管理員親自了解前因後果後再做決定。</p>
+        </div>
+        <div class="pledge-item">
+          <h5>2. 這裡沒有搜尋引擎偷看</h5>
+          <p>KINF 預設加上了防搜尋引擎收錄（noindex），並透過白名單機制把外人擋在門外，讓你的生活照片與日常對話只屬於真正信任的人。</p>
+        </div>
+        <div class="pledge-item">
+          <h5>3. 你的內容，你作主</h5>
+          <p>你隨時可以刪除自己發出的貼文與聊天訊息。未來我們也會持續加入「發文隱私（公開／僅限好友／僅限自己）」與「一鍵檢舉／封鎖」功能，讓這個空間更自在、更安心。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 個人主頁 Modal -->
+  <div class="modal-overlay" id="user-profile-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="up-header-title">個人主頁</h3>
+        <button class="close-btn" id="close-up-btn">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="profile-card" style="margin-bottom:14px;">
+          <img id="up-avatar" src="" alt="">
+          <h3 id="up-name"></h3>
+          <p id="up-email" style="color:var(--muted); font-size:0.82rem; margin-top:4px;"></p>
+          <div class="stats-row" style="margin:12px 0 0;">
+            <div class="stat-box">
+              <strong id="up-post-count">0</strong>
+              <span>貼文數</span>
+            </div>
+            <div class="stat-box">
+              <strong id="up-msg-count">0</strong>
+              <span>訊息數</span>
+            </div>
+          </div>
+        </div>
+        <div id="up-posts-list"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Image Lightbox -->
@@ -533,9 +717,11 @@
     let currentRoomId = "lobby";
     let currentRoomData = { id: "lobby", name: "大廳", createdBy: null };
     let allRooms = [];
+    let allPosts = [];
     let allMessages = [];
     let pendingPostImage = null;
     let membersMap = {};
+    let viewingProfileUid = null;
 
     // Helpers
     function escapeHtml(str = "") {
@@ -560,7 +746,60 @@
       document.getElementById("lightbox").classList.remove("open");
     };
 
-    // Compress image to Base64 JPEG (max 800px) so it fits comfortably in Firestore (< 1MB)
+    // Modals: 安心公約
+    const pledgeModal = document.getElementById("pledge-modal");
+    document.getElementById("open-pledge-btn").onclick = () => pledgeModal.classList.add("open");
+    document.getElementById("login-pledge-link").onclick = () => pledgeModal.classList.add("open");
+    document.getElementById("close-pledge-btn").onclick = () => pledgeModal.classList.remove("open");
+    pledgeModal.onclick = (e) => { if (e.target === pledgeModal) pledgeModal.classList.remove("open"); };
+
+    // Modals: 個人主頁
+    const upModal = document.getElementById("user-profile-modal");
+    document.getElementById("close-up-btn").onclick = () => {
+      upModal.classList.remove("open");
+      viewingProfileUid = null;
+    };
+    upModal.onclick = (e) => {
+      if (e.target === upModal) {
+        upModal.classList.remove("open");
+        viewingProfileUid = null;
+      }
+    };
+
+    function openUserProfile(uid) {
+      if (!uid) return;
+      viewingProfileUid = uid;
+      renderUserProfileModal();
+      upModal.classList.add("open");
+    }
+
+    function renderUserProfileModal() {
+      if (!viewingProfileUid) return;
+      const m = membersMap[viewingProfileUid] || {
+        name: viewingProfileUid === currentUser?.uid ? (currentUser.displayName || "成員") : "成員",
+        photo: viewingProfileUid === currentUser?.uid ? (currentUser.photoURL || "") : "",
+        email: viewingProfileUid === currentUser?.uid ? (currentUser.email || "") : ""
+      };
+      document.getElementById("up-header-title").textContent = `${m.name || "成員"} 的主頁`;
+      document.getElementById("up-avatar").src = m.photo || "";
+      document.getElementById("up-name").textContent = m.name || "成員";
+      document.getElementById("up-email").textContent = m.email || "";
+
+      const userPosts = allPosts.filter(p => p.uid === viewingProfileUid);
+      const userMsgCount = allMessages.filter(msg => msg.uid === viewingProfileUid).length;
+      document.getElementById("up-post-count").textContent = userPosts.length;
+      document.getElementById("up-msg-count").textContent = userMsgCount;
+
+      const list = document.getElementById("up-posts-list");
+      list.innerHTML = "";
+      if (userPosts.length === 0) {
+        list.innerHTML = `<div class="empty-hint">目前還沒有發佈任何貼文</div>`;
+        return;
+      }
+      userPosts.forEach(p => list.appendChild(createPostCard(p, "up-")));
+    }
+
+    // Compress image to Base64 JPEG (max 800px)
     function compressImage(file, maxWidth = 800, quality = 0.7) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -599,6 +838,7 @@
     onAuthStateChanged(auth, (user) => {
       if (user) {
         currentUser = user;
+        membersMap[user.uid] = { name: user.displayName || "成員", photo: user.photoURL || "", email: user.email || "" };
         document.getElementById("login-screen").style.display = "none";
         document.getElementById("app").style.display = "flex";
         document.getElementById("header-avatar").src = user.photoURL || "";
@@ -606,6 +846,8 @@
         document.getElementById("profile-avatar").src = user.photoURL || "";
         document.getElementById("profile-name").textContent = user.displayName || "成員";
         document.getElementById("profile-email").textContent = user.email || "";
+        document.getElementById("header-user-chip").onclick = () => openUserProfile(user.uid);
+        document.getElementById("view-my-wall-btn").onclick = () => openUserProfile(user.uid);
         initListeners();
       } else {
         currentUser = null;
@@ -627,94 +869,107 @@
       };
     });
 
+    // 建立貼文卡片（動態牆與個人主頁共用）
+    function createPostCard(p, prefix = "feed-") {
+      const pid = p.id;
+      const authorName = p._name;
+      const authorPhoto = p._photo;
+      const likes = p.likes || [];
+      const isLiked = likes.includes(currentUser.uid);
+      const comments = p.comments || [];
+
+      const card = document.createElement("div");
+      card.className = "post-card";
+      card.innerHTML = `
+        <div class="post-header">
+          <div class="post-author">
+            <img src="${escapeHtml(authorPhoto)}" alt="">
+            <div>
+              <div class="name">${escapeHtml(authorName)}</div>
+              <div class="time">${formatTime(p.createdAt)}</div>
+            </div>
+          </div>
+          ${p.uid === currentUser.uid ? `<button class="delete-icon-btn" title="刪除貼文" data-del-post="${pid}">🗑</button>` : ""}
+        </div>
+        ${p.text ? `<div class="post-text">${escapeHtml(p.text)}</div>` : ""}
+        ${p.image ? `<img class="post-img" src="${p.image}" alt="貼文圖片">` : ""}
+        <div class="post-actions">
+          <button class="action-btn ${isLiked ? 'liked' : ''}" data-like="${pid}">
+            ${isLiked ? '❤️' : '🤍'} 讚 (${likes.length})
+          </button>
+          <button class="action-btn" data-toggle-cmt="${pid}">
+            💬 留言 (${comments.length})
+          </button>
+        </div>
+        <div class="comments-section" id="${prefix}cmt-${pid}">
+          ${comments.map(c => `<div class="comment-item"><strong>${escapeHtml(c.name || c.displayName || '成員')}</strong>${escapeHtml(c.text)}</div>`).join("")}
+          <form class="comment-form" data-cmt-form="${pid}">
+            <input type="text" placeholder="寫下留言..." required>
+            <button type="submit" class="primary-btn" style="padding:5px 12px; font-size:0.82rem; border-radius:999px;">送出</button>
+          </form>
+        </div>
+      `;
+
+      card.querySelector(".post-author").onclick = () => openUserProfile(p.uid);
+
+      const imgEl = card.querySelector(".post-img");
+      if (imgEl) imgEl.onclick = () => openLightbox(p.image);
+
+      const delBtn = card.querySelector(`[data-del-post="${pid}"]`);
+      if (delBtn) {
+        delBtn.onclick = async () => {
+          if (confirm("確定要刪除這則貼文嗎？")) {
+            await deleteDoc(doc(db, "posts", pid));
+          }
+        };
+      }
+
+      card.querySelector(`[data-like="${pid}"]`).onclick = async () => {
+        await updateDoc(doc(db, "posts", pid), {
+          likes: isLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+        });
+      };
+
+      card.querySelector(`[data-toggle-cmt="${pid}"]`).onclick = () => {
+        document.getElementById(`${prefix}cmt-${pid}`).classList.toggle("open");
+      };
+
+      card.querySelector(`[data-cmt-form="${pid}"]`).onsubmit = async (e) => {
+        e.preventDefault();
+        const inp = e.target.querySelector("input");
+        const val = inp.value.trim();
+        if (!val) return;
+        await updateDoc(doc(db, "posts", pid), {
+          comments: arrayUnion({ uid: currentUser.uid, name: currentUser.displayName || "成員", text: val, at: Date.now() })
+        });
+        inp.value = "";
+      };
+
+      return card;
+    }
+
     function initListeners() {
       // Posts (相容舊欄位 displayName / photoURL)
       const postsQ = query(collection(db, "posts"), orderBy("createdAt", "desc"));
       onSnapshot(postsQ, (snap) => {
+        allPosts = [];
         let myPosts = 0;
         const list = document.getElementById("feed-list");
         list.innerHTML = "";
         snap.forEach(docSnap => {
           const p = docSnap.data();
-          const pid = docSnap.id;
           const authorName = p.name || p.displayName || "成員";
           const authorPhoto = p.photo || p.photoURL || "";
           if (p.uid === currentUser.uid) myPosts++;
-          if (p.uid) membersMap[p.uid] = { name: authorName, photo: authorPhoto, email: p.email || "" };
+          if (p.uid) membersMap[p.uid] = { uid: p.uid, name: authorName, photo: authorPhoto, email: p.email || "" };
 
-          const likes = p.likes || [];
-          const isLiked = likes.includes(currentUser.uid);
-          const comments = p.comments || [];
-
-          const card = document.createElement("div");
-          card.className = "post-card";
-          card.innerHTML = `
-            <div class="post-header">
-              <div class="post-author">
-                <img src="${escapeHtml(authorPhoto)}" alt="">
-                <div>
-                  <div class="name">${escapeHtml(authorName)}</div>
-                  <div class="time">${formatTime(p.createdAt)}</div>
-                </div>
-              </div>
-              ${p.uid === currentUser.uid ? `<button class="delete-icon-btn" title="刪除貼文" data-del-post="${pid}">🗑</button>` : ""}
-            </div>
-            ${p.text ? `<div class="post-text">${escapeHtml(p.text)}</div>` : ""}
-            ${p.image ? `<img class="post-img" src="${p.image}" alt="貼文圖片">` : ""}
-            <div class="post-actions">
-              <button class="action-btn ${isLiked ? 'liked' : ''}" data-like="${pid}">
-                ${isLiked ? '❤️' : '🤍'} 讚 (${likes.length})
-              </button>
-              <button class="action-btn" data-toggle-cmt="${pid}">
-                💬 留言 (${comments.length})
-              </button>
-            </div>
-            <div class="comments-section" id="cmt-${pid}">
-              ${comments.map(c => `<div class="comment-item"><strong>${escapeHtml(c.name || c.displayName || '成員')}</strong>${escapeHtml(c.text)}</div>`).join("")}
-              <form class="comment-form" data-cmt-form="${pid}">
-                <input type="text" placeholder="寫下留言..." required>
-                <button type="submit" class="primary-btn" style="padding:5px 12px; font-size:0.82rem; border-radius:999px;">送出</button>
-              </form>
-            </div>
-          `;
-
-          const imgEl = card.querySelector(".post-img");
-          if (imgEl) imgEl.onclick = () => openLightbox(p.image);
-
-          const delBtn = card.querySelector(`[data-del-post="${pid}"]`);
-          if (delBtn) {
-            delBtn.onclick = async () => {
-              if (confirm("確定要刪除這則貼文嗎？")) {
-                await deleteDoc(doc(db, "posts", pid));
-              }
-            };
-          }
-
-          card.querySelector(`[data-like="${pid}"]`).onclick = async () => {
-            await updateDoc(doc(db, "posts", pid), {
-              likes: isLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
-            });
-          };
-
-          card.querySelector(`[data-toggle-cmt="${pid}"]`).onclick = () => {
-            document.getElementById(`cmt-${pid}`).classList.toggle("open");
-          };
-
-          card.querySelector(`[data-cmt-form="${pid}"]`).onsubmit = async (e) => {
-            e.preventDefault();
-            const inp = e.target.querySelector("input");
-            const val = inp.value.trim();
-            if (!val) return;
-            await updateDoc(doc(db, "posts", pid), {
-              comments: arrayUnion({ uid: currentUser.uid, name: currentUser.displayName || "成員", text: val, at: Date.now() })
-            });
-            inp.value = "";
-          };
-
-          list.appendChild(card);
+          const postObj = { id: docSnap.id, ...p, _name: authorName, _photo: authorPhoto };
+          allPosts.push(postObj);
+          list.appendChild(createPostCard(postObj, "feed-"));
         });
         document.getElementById("stat-posts").textContent = myPosts;
         renderMembers();
+        if (viewingProfileUid) renderUserProfileModal();
       });
 
       // Rooms
@@ -729,7 +984,7 @@
         renderMessages();
       });
 
-      // Messages (不用複合索引，直接讀取全部訊息並在前端過濾與排序，舊訊息沒 roomId 自動歸到大廳)
+      // Messages (免複合索引前端過濾與排序)
       onSnapshot(collection(db, "messages"), (snap) => {
         allMessages = [];
         let myMsgs = 0;
@@ -738,7 +993,7 @@
           const authorName = m.name || m.displayName || "成員";
           const authorPhoto = m.photo || m.photoURL || "";
           if (m.uid === currentUser.uid) myMsgs++;
-          if (m.uid) membersMap[m.uid] = { name: authorName, photo: authorPhoto, email: m.email || "" };
+          if (m.uid) membersMap[m.uid] = { uid: m.uid, name: authorName, photo: authorPhoto, email: m.email || "" };
           allMessages.push({
             id: docSnap.id,
             ...m,
@@ -751,6 +1006,7 @@
         document.getElementById("stat-msgs").textContent = myMsgs;
         renderMessages();
         renderMembers();
+        if (viewingProfileUid) renderUserProfileModal();
       });
     }
 
@@ -878,6 +1134,8 @@
             ${m.image ? `<img class="msg-img" src="${m.image}" alt="聊天圖片">` : ""}
           </div>
         `;
+        div.querySelector(".avatar").onclick = () => openUserProfile(m.uid);
+        div.querySelector(".msg-meta span").onclick = () => openUserProfile(m.uid);
         const imgEl = div.querySelector(".msg-img");
         if (imgEl) imgEl.onclick = () => openLightbox(m.image);
         const delBtn = div.querySelector(".msg-del-btn");
@@ -937,16 +1195,20 @@
     function renderMembers() {
       const list = document.getElementById("members-list");
       list.innerHTML = "";
-      Object.values(membersMap).forEach(m => {
+      Object.entries(membersMap).forEach(([uid, m]) => {
         const div = document.createElement("div");
         div.className = "member-card";
         div.innerHTML = `
-          <img src="${escapeHtml(m.photo || '')}" alt="">
-          <div>
-            <strong>${escapeHtml(m.name || '成員')}</strong>
-            <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(m.email || '')}</div>
+          <div class="member-card-left">
+            <img src="${escapeHtml(m.photo || '')}" alt="">
+            <div>
+              <strong>${escapeHtml(m.name || '成員')}</strong>
+              <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(m.email || '')}</div>
+            </div>
           </div>
+          <span class="member-arrow">›</span>
         `;
+        div.onclick = () => openUserProfile(uid);
         list.appendChild(div);
       });
     }
