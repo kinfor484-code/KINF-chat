@@ -246,15 +246,6 @@
       margin: 8px 0 12px;
     }
 
-    .post-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-    }
-
     /* Chat */
     .chat-box {
       display: flex;
@@ -513,7 +504,7 @@
             <span>›</span>
           </button>
 
-          <button class="admin-card-btn" id="open-admin-btn" style="display: flex;">
+          <button class="admin-card-btn" id="open-admin-btn">
             <span>🛡️ 管理員審核後台</span>
             <span id="admin-pending-count">›</span>
           </button>
@@ -587,4 +578,412 @@
     <div class="modal-sheet">
       <div class="modal-header">
         <h3>🛡️ 管理員審核後台</h3>
-        <button class="btn btn-secondary btn-
+        <button class="btn btn-secondary btn-sm" id="close-admin-btn">關閉</button>
+      </div>
+      <div id="admin-reports-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      setDoc,
+      doc,
+      deleteDoc,
+      updateDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdlHOuENjJJP83i5kPyy8Fv4at88dfoc8",
+      authDomain: "kinf-98007.firebaseapp.com",
+      projectId: "kinf-98007",
+      storageBucket: "kinf-98007.firebasestorage.app",
+      messagingSenderId: "120336343547",
+      appId: "1:120336343547:web:dfa33d6c79a57fac17eb5e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // 管理員信箱的 SHA-512 雜湊值（已隱藏真實信箱）
+    const ADMIN_HASH = "e4d9be4219d1c26f72c3ceeea0e1c0bb6e849ad73f831b3b5ea33c78c83b83be0755328801ac0c99582c94054d25c777957d2db14f007cbebcc802c5b4382417";
+    let allReports = [];
+    let currentUser = null;
+    let pendingReportTarget = null;
+    let allMembers = [];
+
+    async function checkIsAdmin(email) {
+      if (!email) return false;
+      const buf = await crypto.subtle.digest("SHA-512", new TextEncoder().encode(email.trim().toLowerCase()));
+      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      return hash === ADMIN_HASH.toLowerCase();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function getMillis(ts) {
+      if (!ts) return 0;
+      if (typeof ts.toMillis === "function") return ts.toMillis();
+      if (ts.seconds) return ts.seconds * 1000;
+      return 0;
+    }
+
+    function formatTime(ts) {
+      const ms = getMillis(ts);
+      if (!ms) return "剛剛";
+      const d = new Date(ms);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Auth
+    document.getElementById("login-btn").addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        showToast("登入失敗：" + (err.message || err.code));
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await signOut(auth);
+      location.reload();
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (!user) {
+        document.getElementById("auth-screen").classList.remove("hidden");
+        document.getElementById("app-shell").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+
+      // Update profile UI
+      const avatarEl = document.getElementById("profile-avatar");
+      if (user.photoURL) {
+        avatarEl.innerHTML = `<img src="${escapeHtml(user.photoURL)}" class="avatar" style="width:72px;height:72px;" />`;
+      } else {
+        avatarEl.textContent = (user.displayName || "K")[0];
+      }
+      document.getElementById("profile-name").textContent = user.displayName || "KINF 成員";
+      document.getElementById("profile-email").textContent = user.email || "";
+
+      // Save user profile
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        displayName: user.displayName || "KINF 成員",
+        photoURL: user.photoURL || "",
+        lastSeen: serverTimestamp()
+      }, { merge: true });
+
+      initListeners();
+    });
+
+    // Navigation
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["feed", "chat", "friends", "profile"].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        });
+      });
+    });
+
+    // Modals
+    document.getElementById("open-pledge-btn").addEventListener("click", () => {
+      document.getElementById("pledge-modal").classList.remove("hidden");
+    });
+    document.getElementById("close-pledge-btn").addEventListener("click", () => {
+      document.getElementById("pledge-modal").classList.add("hidden");
+    });
+    document.getElementById("close-report-btn").addEventListener("click", () => {
+      document.getElementById("report-modal").classList.add("hidden");
+      pendingReportTarget = null;
+    });
+    document.getElementById("open-admin-btn").addEventListener("click", () => {
+      renderAdminReports();
+      document.getElementById("admin-modal").classList.remove("hidden");
+    });
+    document.getElementById("close-admin-btn").addEventListener("click", () => {
+      document.getElementById("admin-modal").classList.add("hidden");
+    });
+
+    function openReportModal(target) {
+      pendingReportTarget = target;
+      document.getElementById("report-note").value = "";
+      document.getElementById("report-modal").classList.remove("hidden");
+    }
+
+    document.getElementById("submit-report-btn").addEventListener("click", async () => {
+      if (!pendingReportTarget || !currentUser) return;
+      const reason = document.getElementById("report-reason").value;
+      const note = document.getElementById("report-note").value.trim();
+
+      try {
+        await addDoc(collection(db, "reports"), {
+          targetType: pendingReportTarget.type,
+          targetId: pendingReportTarget.id,
+          targetContent: pendingReportTarget.content,
+          targetAuthor: pendingReportTarget.author,
+          reporterUid: currentUser.uid,
+          reporterName: currentUser.displayName || "成員",
+          reason,
+          note,
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("report-modal").classList.add("hidden");
+        pendingReportTarget = null;
+        showToast("已送出檢舉，感謝你的回報");
+      } catch (err) {
+        showToast("檢舉送出失敗，請稍後再試");
+      }
+    });
+
+    // Post
+    document.getElementById("post-btn").addEventListener("click", async () => {
+      const text = document.getElementById("post-input").value.trim();
+      if (!text || !currentUser) return;
+      await addDoc(collection(db, "posts"), {
+        text,
+        authorUid: currentUser.uid,
+        authorName: currentUser.displayName || "KINF 成員",
+        authorPhoto: currentUser.photoURL || "",
+        createdAt: serverTimestamp()
+      });
+      document.getElementById("post-input").value = "";
+      showToast("動態已發布！");
+    });
+
+    // Chat
+    async function sendChat() {
+      const input = document.getElementById("chat-input");
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+      await addDoc(collection(db, "messages"), {
+        text,
+        authorUid: currentUser.uid,
+        authorName: currentUser.displayName || "KINF 成員",
+        createdAt: serverTimestamp()
+      });
+      input.value = "";
+    }
+    document.getElementById("send-chat-btn").addEventListener("click", sendChat);
+    document.getElementById("chat-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendChat();
+    });
+
+    document.getElementById("member-search").addEventListener("input", renderMembers);
+
+    function renderMembers() {
+      const q = document.getElementById("member-search").value.trim().toLowerCase();
+      const listEl = document.getElementById("members-list");
+      const filtered = allMembers.filter(m => (m.displayName || "").toLowerCase().includes(q));
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty-state">找不到符合的成員</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(m => `
+        <div class="user-row" style="padding:10px 0;border-bottom:1px solid var(--border);">
+          ${m.photoURL ? `<img src="${escapeHtml(m.photoURL)}" class="avatar" />` : `<div class="avatar">${escapeHtml((m.displayName || "K")[0])}</div>`}
+          <div>
+            <div class="user-name">${escapeHtml(m.displayName || "KINF 成員")}</div>
+            <div class="timestamp">${m.uid === currentUser?.uid ? "我自己" : "社群成員"}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAdminReports() {
+      const listEl = document.getElementById("admin-reports-list");
+      const pendingCount = allReports.filter(r => r.status === "pending").length;
+      const badgeEl = document.getElementById("admin-pending-count");
+      if (badgeEl) badgeEl.textContent = pendingCount > 0 ? `${pendingCount} 件待審 ›` : "›";
+
+      if (!allReports.length) {
+        listEl.innerHTML = `<div class="empty-state">目前沒有任何檢舉案件 🎉</div>`;
+        return;
+      }
+
+      listEl.innerHTML = allReports.map(r => `
+        <div class="card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="report-badge ${r.status === "resolved" ? "resolved" : ""}">
+              ${r.status === "resolved" ? "已處理" : "待審核"}
+            </span>
+            <span class="timestamp">${formatTime(r.createdAt)}</span>
+          </div>
+          <div style="font-size:13px;margin-bottom:6px;">
+            <strong>檢舉類型：</strong>${r.targetType === "post" ? "動態貼文" : "聊天訊息"}
+          </div>
+          <div style="font-size:13px;margin-bottom:6px;">
+            <strong>原因：</strong>${escapeHtml(r.reason || "未填寫")}
+          </div>
+          ${r.note ? `<div style="font-size:13px;margin-bottom:6px;"><strong>補充：</strong>${escapeHtml(r.note)}</div>` : ""}
+          <div style="background:#fff5f5;padding:10px;border-radius:10px;font-size:13px;margin:8px 0;">
+            <strong>${escapeHtml(r.targetAuthor || "未知")}：</strong>${escapeHtml(r.targetContent || "")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${r.status !== "resolved" ? `
+              <button class="btn btn-danger btn-sm" data-action="delete-target" data-id="${r.id}" data-type="${r.targetType}" data-target-id="${r.targetId}">刪除該內容</button>
+              <button class="btn btn-secondary btn-sm" data-action="resolve" data-id="${r.id}">保留並結案</button>
+            ` : `
+              <button class="btn btn-secondary btn-sm" data-action="remove-report" data-id="${r.id}">移除紀錄</button>
+            `}
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("button[data-action]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const action = btn.dataset.action;
+          const reportId = btn.dataset.id;
+          if (action === "delete-target") {
+            const col = btn.dataset.type === "post" ? "posts" : "messages";
+            try { await deleteDoc(doc(db, col, btn.dataset.targetId)); } catch (e) {}
+            await updateDoc(doc(db, "reports", reportId), { status: "resolved" });
+            showToast("已刪除違規內容並結案");
+          } else if (action === "resolve") {
+            await updateDoc(doc(db, "reports", reportId), { status: "resolved" });
+            showToast("已保留內容並結案");
+          } else if (action === "remove-report") {
+            await deleteDoc(doc(db, "reports", reportId));
+            showToast("已移除紀錄");
+          }
+        });
+      });
+    }
+
+    function initListeners() {
+      // Posts
+      onSnapshot(collection(db, "posts"), (snap) => {
+        const posts = [];
+        snap.forEach(d => posts.push({ id: d.id, ...d.data() }));
+        posts.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
+
+        const listEl = document.getElementById("posts-list");
+        if (!posts.length) {
+          listEl.innerHTML = `<div class="empty-state">還沒有動態，來發第一篇吧！</div>`;
+          return;
+        }
+        listEl.innerHTML = posts.map(p => `
+          <div class="card">
+            <div class="post-header">
+              <div class="user-row">
+                ${p.authorPhoto ? `<img src="${escapeHtml(p.authorPhoto)}" class="avatar" />` : `<div class="avatar">${escapeHtml((p.authorName || "K")[0])}</div>`}
+                <div>
+                  <div class="user-name">${escapeHtml(p.authorName || "KINF 成員")}</div>
+                  <div class="timestamp">${formatTime(p.createdAt)}</div>
+                </div>
+              </div>
+              ${p.authorUid === currentUser?.uid ? `<button class="btn btn-secondary btn-sm" data-del-post="${p.id}">刪除</button>` : `<button class="btn btn-danger btn-sm" data-report-post="${p.id}">🚩 檢舉</button>`}
+            </div>
+            <div class="post-content">${escapeHtml(p.text)}</div>
+          </div>
+        `).join("");
+
+        listEl.querySelectorAll("[data-del-post]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            await deleteDoc(doc(db, "posts", btn.dataset.delPost));
+            showToast("已刪除貼文");
+          });
+        });
+
+        listEl.querySelectorAll("[data-report-post]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const p = posts.find(x => x.id === btn.dataset.reportPost);
+            if (p) openReportModal({ type: "post", id: p.id, content: p.text, author: p.authorName });
+          });
+        });
+      });
+
+      // Chat messages
+      onSnapshot(collection(db, "messages"), (snap) => {
+        const msgs = [];
+        snap.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+        msgs.sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
+
+        const box = document.getElementById("chat-messages");
+        if (!msgs.length) {
+          box.innerHTML = `<div class="empty-state">開始聊聊天吧！</div>`;
+          return;
+        }
+        box.innerHTML = msgs.map(m => {
+          const mine = m.authorUid === currentUser?.uid;
+          return `
+            <div class="msg ${mine ? "mine" : ""}">
+              <div class="msg-meta">
+                <span>${escapeHtml(m.authorName || "成員")} · ${formatTime(m.createdAt)}</span>
+                ${!mine ? `<button style="background:none;border:none;cursor:pointer;font-size:11px;padding:0;" data-report-msg="${m.id}" title="檢舉">🚩</button>` : ""}
+              </div>
+              <div class="msg-bubble">${escapeHtml(m.text)}</div>
+            </div>
+          `;
+        }).join("");
+        box.scrollTop = box.scrollHeight;
+
+        box.querySelectorAll("[data-report-msg]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const m = msgs.find(x => x.id === btn.dataset.reportMsg);
+            if (m) openReportModal({ type: "message", id: m.id, content: m.text, author: m.authorName });
+          });
+        });
+      });
+
+      // Members
+      onSnapshot(collection(db, "users"), (snap) => {
+        allMembers = [];
+        snap.forEach(d => allMembers.push(d.data()));
+        renderMembers();
+      });
+
+      // Admin Reports (SHA-512 驗證)
+      checkIsAdmin(currentUser?.email).then(ok => {
+        if (!ok) return;
+        document.getElementById("open-admin-btn").style.display = "flex";
+        onSnapshot(collection(db, "reports"), (snap) => {
+          allReports = [];
+          snap.forEach(d => allReports.push({ id: d.id, ...d.data() }));
+          allReports.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
+          renderAdminReports();
+        });
+      });
+    }
+  </script>
+</body>
+</html>
