@@ -6,23 +6,33 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#6c5ce7" />
-  <title>KINF 聊天室</title>
+  <title>KINF 社群</title>
   <style>
     :root {
       --purple: #6c5ce7;
       --purple-deep: #5847cd;
+      --purple-soft: #f0edff;
       --ink: #242239;
-      --muted: #57566c;
-      --line: #deddeb;
-      --surface: #f5f6fa;
+      --muted: #65637a;
+      --line: #e2e0ee;
+      --surface: #f4f5f9;
+      --card: #ffffff;
+      --danger: #e14968;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
       color: var(--ink);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--surface); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    button, input { font: inherit; }
+    body {
+      background: var(--surface);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    button, input, textarea { font: inherit; }
     button { cursor: pointer; }
-    :focus-visible { outline: 2px solid var(--purple-deep); outline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--purple-deep); outline-offset: 2px; }
 
     /* 登入畫面 */
     #login-screen {
@@ -31,23 +41,101 @@
       color: white; padding: 24px; text-align: center; overflow-y: auto;
     }
     #login-screen h1 { font-size: clamp(2.5rem, 7vw, 4rem); line-height: 1; letter-spacing: 0.13em; margin-bottom: 12px; }
-    #login-screen p { margin-bottom: 30px; font-size: 1rem; letter-spacing: 0.12em; }
+    #login-screen p { margin-bottom: 30px; font-size: 1rem; letter-spacing: 0.12em; opacity: 0.92; }
     #login-btn {
       background: white; color: var(--purple-deep); border: none; padding: 14px 28px; border-radius: 999px;
       font-weight: 700; box-shadow: 0 8px 20px #25136b38;
     }
     #login-btn:hover { background: #f5f2ff; }
-    #login-btn:focus-visible, #logout-btn:focus-visible { outline-color: white; }
+    #login-btn:focus-visible { outline-color: white; }
 
-    /* 聊天室主畫面 */
-    #chat-screen { display: none; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
+    /* 主 App 框架 */
+    #app-screen { display: none; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
     header {
       background: var(--purple); color: white; display: flex; justify-content: space-between; align-items: center;
-      padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+      padding: calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+      flex-shrink: 0;
     }
-    header h2 { font-size: 1.2rem; letter-spacing: 2px; }
-    #logout-btn { background: #3326774d; color: white; border: none; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 0.9rem; }
-    #logout-btn:hover { background: #33267780; }
+    header h2 { font-size: 1.15rem; letter-spacing: 1px; font-weight: 700; }
+
+    /* 分頁容器 */
+    .tab-view { display: none; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+    .tab-view.active { display: flex; }
+    .scroll-area {
+      flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 14px max(14px, env(safe-area-inset-right)) 20px max(14px, env(safe-area-inset-left));
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .empty-state { margin: auto; align-self: center; color: var(--muted); text-align: center; font-size: 0.95rem; padding: 24px; }
+
+    /* 共用頭像 */
+    .avatar {
+      position: relative; display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px;
+      border-radius: 50%; overflow: hidden; background: #e8e4fb; color: #4b3a9e; font-size: 0.85rem; font-weight: 700;
+    }
+    .avatar.sm { flex: 0 0 28px; width: 28px; height: 28px; font-size: 0.72rem; }
+    .avatar.lg { flex: 0 0 72px; width: 72px; height: 72px; font-size: 1.5rem; }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #e8e4fb; }
+
+    /* 動態牆（FB 風格卡片） */
+    .card {
+      background: var(--card); border-radius: 16px; padding: 14px;
+      box-shadow: 0 1px 4px #24223912; border: 1px solid #eceaf6;
+    }
+    #post-form { display: flex; flex-direction: column; gap: 10px; }
+    .composer-row { display: flex; gap: 10px; align-items: flex-start; }
+    #post-input {
+      flex: 1; min-width: 0; min-height: 60px; max-height: 160px; resize: vertical;
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+      background: #fafafe; color: var(--ink); font-size: 0.95rem; line-height: 1.45;
+    }
+    #post-input:focus { border-color: var(--purple-deep); outline: none; background: white; }
+    .composer-actions { display: flex; justify-content: flex-end; }
+    .btn-primary {
+      background: var(--purple-deep); color: white; border: none; padding: 8px 18px;
+      border-radius: 999px; font-size: 0.9rem; font-weight: 600;
+    }
+    .btn-primary:hover { background: #4b3aaf; }
+
+    .post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .post-author-info { min-width: 0; display: flex; flex-direction: column; }
+    .post-author { font-weight: 700; font-size: 0.95rem; color: var(--ink); }
+    .post-time { font-size: 0.75rem; color: var(--muted); }
+    .post-body { font-size: 0.96rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 12px; }
+    .post-actions {
+      display: flex; gap: 8px; border-top: 1px solid #f0eef7; padding-top: 8px;
+    }
+    .action-btn {
+      flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: transparent; border: none; border-radius: 10px; padding: 8px 10px;
+      color: var(--muted); font-size: 0.88rem; font-weight: 600;
+    }
+    .action-btn:hover { background: var(--surface); }
+    .action-btn.liked { color: var(--danger); }
+
+    /* 貼文留言區 */
+    .comments-section {
+      display: none; flex-direction: column; gap: 8px; margin-top: 10px;
+      padding-top: 10px; border-top: 1px solid #f0eef7;
+    }
+    .comments-section.open { display: flex; }
+    .comment-item { display: flex; align-items: flex-start; gap: 8px; }
+    .comment-bubble {
+      background: var(--surface); border-radius: 12px; padding: 7px 11px;
+      max-width: calc(100% - 36px); font-size: 0.86rem; line-height: 1.4;
+    }
+    .comment-author { font-weight: 700; font-size: 0.78rem; color: var(--ink); margin-right: 6px; }
+    .comment-time { font-size: 0.7rem; color: var(--muted); }
+    .comment-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
+    .comment-form { display: flex; gap: 6px; margin-top: 4px; }
+    .comment-input {
+      flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px;
+      padding: 7px 12px; font-size: 0.86rem; background: #fafafe;
+    }
+    .comment-send {
+      border: none; background: var(--purple-deep); color: white; border-radius: 999px;
+      padding: 0 14px; font-size: 0.84rem; font-weight: 600;
+    }
 
     /* 多聊天室切換列 */
     #room-bar {
@@ -59,59 +147,80 @@
     #room-list { display: flex; align-items: center; gap: 8px; flex: 1; min-width: max-content; }
     .room-tab {
       border: 1px solid var(--line); background: var(--surface); color: var(--muted);
-      padding: 6px 14px; border-radius: 999px; font-size: 0.88rem; font-weight: 600;
-      white-space: nowrap; transition: background 0.15s, color 0.15s, border-color 0.15s;
+      padding: 6px 14px; border-radius: 999px; font-size: 0.86rem; font-weight: 600; white-space: nowrap;
     }
-    .room-tab:hover { border-color: var(--purple); color: var(--purple-deep); }
     .room-tab.active { background: var(--purple-deep); color: white; border-color: var(--purple-deep); }
     #add-room-btn {
-      flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: 1px dashed var(--purple);
-      background: #f5f2ff; color: var(--purple-deep); font-size: 1.25rem; line-height: 1;
+      flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; border: 1px dashed var(--purple);
+      background: #f5f2ff; color: var(--purple-deep); font-size: 1.2rem; line-height: 1;
       display: grid; place-items: center; font-weight: 700;
     }
-    #add-room-btn:hover { background: #e8e4fb; }
 
+    /* 聊天訊息 */
     #messages {
       flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
       padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
     }
-    .chat-state { margin: auto; align-self: center; color: var(--muted); text-align: center; font-size: 0.95rem; }
     .msg-row { display: flex; align-items: flex-start; gap: 8px; max-width: min(85%, 42rem); }
     .msg-row.mine { align-self: flex-end; flex-direction: row-reverse; }
     .msg-row.other { align-self: flex-start; }
-    .avatar {
-      position: relative; display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
-      border-radius: 50%; overflow: hidden; background: #e8e4fb; color: #4b3a9e; font-size: 0.8rem; font-weight: 700;
-    }
-    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #e8e4fb; }
     .msg-content { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
     .msg-row.mine .msg-content { align-items: flex-end; }
-    .msg-meta {
-      display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px;
-    }
+    .msg-meta { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
     .msg-row.mine .msg-meta { flex-direction: row-reverse; }
     .msg-time { font-size: 0.7rem; opacity: 0.8; }
     .msg-bubble {
-      max-width: 100%; padding: 10px 14px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4;
+      max-width: 100%; padding: 10px 14px; border-radius: 16px; font-size: 0.94rem; line-height: 1.4;
       white-space: pre-wrap; overflow-wrap: anywhere;
     }
     .msg-row.mine .msg-bubble { background: var(--purple-deep); color: white; border-top-right-radius: 4px; }
     .msg-row.other .msg-bubble { background: white; color: var(--ink); border-top-left-radius: 4px; box-shadow: 0 1px 3px #24223914; }
 
-    /* 輸入列 */
     #chat-form {
       display: flex; align-items: center; gap: 8px; background: white; border-top: 1px solid var(--line);
-      padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+      flex-shrink: 0;
     }
     #msg-input {
-      flex: 1; min-width: 0; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; color: inherit;
+      flex: 1; min-width: 0; min-height: 42px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; color: inherit;
     }
-    #msg-input:focus { border-color: var(--purple-deep); outline-offset: 0; }
+    #msg-input:focus { border-color: var(--purple-deep); outline: none; }
     #send-btn {
-      display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 50%; border: none;
+      display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 50%; border: none;
       background: var(--purple-deep); color: white;
     }
-    #send-btn:hover { background: #4b3aaf; }
+
+    /* 成員名單 */
+    .member-row { display: flex; align-items: center; gap: 12px; }
+    .member-name { font-weight: 700; font-size: 0.95rem; }
+    .member-badge { margin-left: auto; font-size: 0.75rem; color: var(--purple-deep); background: var(--purple-soft); padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+
+    /* 我的個人頁面 */
+    .profile-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 24px 16px; }
+    .profile-name { font-size: 1.2rem; font-weight: 700; }
+    .profile-email { font-size: 0.88rem; color: var(--muted); }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 8px; }
+    .stat-box { background: var(--surface); border-radius: 12px; padding: 12px; }
+    .stat-num { font-size: 1.35rem; font-weight: 700; color: var(--purple-deep); }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    #logout-btn {
+      margin-top: 12px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #f0cfd6;
+      background: #fff5f7; color: var(--danger); font-weight: 700; font-size: 0.95rem;
+    }
+
+    /* 底部導覽列 */
+    #bottom-nav {
+      display: grid; grid-template-columns: repeat(4, 1fr); background: white;
+      border-top: 1px solid var(--line);
+      padding: 6px env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      background: transparent; border: none; color: var(--muted); padding: 4px 0; font-size: 0.72rem; font-weight: 600;
+    }
+    .nav-btn svg { width: 22px; height: 22px; }
+    .nav-btn.active { color: var(--purple-deep); }
   </style>
 </head>
 <body>
@@ -119,36 +228,107 @@
   <!-- 登入畫面 -->
   <div id="login-screen">
     <h1>KINF</h1>
-    <p>專屬聊天室</p>
+    <p>專屬社群空間</p>
     <button id="login-btn" type="button">使用 Google 帳號登入</button>
   </div>
 
-  <!-- 聊天室主畫面 -->
-  <div id="chat-screen">
+  <!-- 主畫面 -->
+  <div id="app-screen">
     <header>
-      <h2 id="room-title">KINF · #大廳</h2>
-      <button id="logout-btn" type="button">登出</button>
+      <h2 id="header-title">KINF · 動態牆</h2>
     </header>
-    <nav id="room-bar" aria-label="聊天室列表">
-      <div id="room-list"></div>
-      <button id="add-room-btn" type="button" title="新增聊天室" aria-label="新增聊天室">＋</button>
-    </nav>
-    <div id="messages" role="log" aria-label="聊天訊息"></div>
-    <form id="chat-form">
-      <input type="text" id="msg-input" placeholder="輸入訊息..." aria-label="輸入訊息" autocomplete="off" enterkeyhint="send" />
-      <button type="submit" id="send-btn" aria-label="傳送訊息">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
-        </svg>
+
+    <!-- 分頁 1：動態（主頁貼文牆） -->
+    <section id="view-feed" class="tab-view active" aria-label="動態牆">
+      <div class="scroll-area" id="feed-scroll">
+        <div class="card">
+          <form id="post-form">
+            <div class="composer-row">
+              <span class="avatar" id="composer-avatar"></span>
+              <textarea id="post-input" placeholder="在想些什麼？分享近況給朋友..." aria-label="發佈動態"></textarea>
+            </div>
+            <div class="composer-actions">
+              <button type="submit" class="btn-primary">發佈貼文</button>
+            </div>
+          </form>
+        </div>
+        <div id="posts-list" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 2：聊天室 -->
+    <section id="view-chat" class="tab-view" aria-label="聊天室">
+      <nav id="room-bar" aria-label="聊天室列表">
+        <div id="room-list"></div>
+        <button id="add-room-btn" type="button" title="新增聊天室" aria-label="新增聊天室">＋</button>
+      </nav>
+      <div id="messages" role="log" aria-label="聊天訊息"></div>
+      <form id="chat-form">
+        <input type="text" id="msg-input" placeholder="傳送訊息到 #大廳..." aria-label="輸入訊息" autocomplete="off" enterkeyhint="send" />
+        <button type="submit" id="send-btn" aria-label="傳送訊息">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
+          </svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- 分頁 3：成員 -->
+    <section id="view-members" class="tab-view" aria-label="成員名單">
+      <div class="scroll-area" id="members-list"></div>
+    </section>
+
+    <!-- 分頁 4：我的 -->
+    <section id="view-profile" class="tab-view" aria-label="個人頁面">
+      <div class="scroll-area">
+        <div class="card profile-card">
+          <span class="avatar lg" id="profile-avatar"></span>
+          <div class="profile-name" id="profile-name"></div>
+          <div class="profile-email" id="profile-email"></div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-num" id="stat-posts">0</div>
+              <div class="stat-label">我的貼文</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="stat-msgs">0</div>
+              <div class="stat-label">我的訊息</div>
+            </div>
+          </div>
+          <button id="logout-btn" type="button">登出帳號</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部導覽列 -->
+    <nav id="bottom-nav" aria-label="主導覽">
+      <button type="button" class="nav-btn active" data-tab="feed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>動態</span>
       </button>
-    </form>
+      <button type="button" class="nav-btn" data-tab="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>聊天室</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="members">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>成員</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+        <span>我的</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- 載入 Firebase SDK -->
+  <!-- Firebase SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getFirestore, collection, doc, addDoc, updateDoc, arrayUnion, arrayRemove,
+      query, orderBy, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // 你的 KINF Firebase 設定
     const firebaseConfig = {
@@ -166,25 +346,71 @@
     const provider = new GoogleAuthProvider();
 
     const loginScreen = document.getElementById("login-screen");
-    const chatScreen = document.getElementById("chat-screen");
+    const appScreen = document.getElementById("app-screen");
     const loginBtn = document.getElementById("login-btn");
     const logoutBtn = document.getElementById("logout-btn");
-    const roomTitle = document.getElementById("room-title");
+    const headerTitle = document.getElementById("header-title");
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const tabViews = {
+      feed: document.getElementById("view-feed"),
+      chat: document.getElementById("view-chat"),
+      members: document.getElementById("view-members"),
+      profile: document.getElementById("view-profile")
+    };
+
+    // 動態牆元素
+    const composerAvatar = document.getElementById("composer-avatar");
+    const postForm = document.getElementById("post-form");
+    const postInput = document.getElementById("post-input");
+    const postsList = document.getElementById("posts-list");
+
+    // 聊天室元素
     const roomList = document.getElementById("room-list");
     const addRoomBtn = document.getElementById("add-room-btn");
     const messagesDiv = document.getElementById("messages");
     const chatForm = document.getElementById("chat-form");
     const msgInput = document.getElementById("msg-input");
 
+    // 成員與個人頁面元素
+    const membersList = document.getElementById("members-list");
+    const profileAvatar = document.getElementById("profile-avatar");
+    const profileName = document.getElementById("profile-name");
+    const profileEmail = document.getElementById("profile-email");
+    const statPosts = document.getElementById("stat-posts");
+    const statMsgs = document.getElementById("stat-msgs");
+
     const DEFAULT_ROOM = { id: "general", name: "大廳" };
     let currentUser = null;
+    let activeTab = "feed";
     let currentRoom = DEFAULT_ROOM;
     let customRooms = [];
     let allMessages = [];
-    let unsubscribeMsgs = null;
-    let unsubscribeRooms = null;
+    let allPosts = [];
+    const openCommentIds = new Set();
+    let unsubs = [];
 
-    // 登入
+    // 切換底部導覽分頁
+    function switchTab(tab) {
+      activeTab = tab;
+      navButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
+      Object.entries(tabViews).forEach(([key, el]) => el.classList.toggle("active", key === tab));
+      if (tab === "feed") headerTitle.textContent = "KINF · 動態牆";
+      if (tab === "chat") {
+        headerTitle.textContent = `KINF · #${currentRoom.name}`;
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      }
+      if (tab === "members") {
+        headerTitle.textContent = "KINF · 成員";
+        renderMembers();
+      }
+      if (tab === "profile") {
+        headerTitle.textContent = "KINF · 我的";
+        updateProfileStats();
+      }
+    }
+    navButtons.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    // 登入 / 登出
     loginBtn.addEventListener("click", async () => {
       try {
         await signInWithPopup(auth, provider);
@@ -192,9 +418,248 @@
         alert("登入失敗：" + err.message);
       }
     });
-
-    // 登出
     logoutBtn.addEventListener("click", () => signOut(auth));
+
+    function setAvatarContent(el, displayName, photoURL) {
+      el.replaceChildren();
+      el.textContent = Array.from((displayName || "？").trim())[0]?.toLocaleUpperCase() || "？";
+      if (typeof photoURL === "string" && photoURL.startsWith("https://")) {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("load", () => el.appendChild(img), { once: true });
+        img.src = photoURL;
+      }
+    }
+
+    function makeAvatar(displayName, photoURL, sizeClass = "") {
+      const span = document.createElement("span");
+      span.className = `avatar ${sizeClass}`.trim();
+      span.setAttribute("aria-hidden", "true");
+      setAvatarContent(span, displayName, photoURL);
+      return span;
+    }
+
+    function formatDateTime(timestamp, onlyTime = false) {
+      if (!timestamp || typeof timestamp.toDate !== "function") return "";
+      const d = timestamp.toDate();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      if (onlyTime) return `${hh}:${mm}`;
+      const mo = d.getMonth() + 1;
+      const day = d.getDate();
+      return `${mo}/${day} ${hh}:${mm}`;
+    }
+
+    // 監聽登入狀態
+    onAuthStateChanged(auth, (user) => {
+      unsubs.forEach((fn) => fn());
+      unsubs = [];
+      currentUser = user;
+      if (user) {
+        loginScreen.style.display = "none";
+        appScreen.style.display = "flex";
+        const myName = user.displayName || user.email || "我";
+        setAvatarContent(composerAvatar, myName, user.photoURL);
+        setAvatarContent(profileAvatar, myName, user.photoURL);
+        profileName.textContent = myName;
+        profileEmail.textContent = user.email || "";
+        renderRooms();
+        startListeners();
+      } else {
+        loginScreen.style.display = "flex";
+        appScreen.style.display = "none";
+      }
+    });
+
+    function startListeners() {
+      // 1. 監聽貼文
+      const qPosts = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+      unsubs.push(onSnapshot(qPosts, (snapshot) => {
+        allPosts = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderPosts();
+        updateProfileStats();
+        if (activeTab === "members") renderMembers();
+      }, (err) => console.warn("讀取貼文失敗：", err)));
+
+      // 2. 監聽聊天室列表
+      const qRooms = query(collection(db, "rooms"), orderBy("createdAt", "asc"));
+      unsubs.push(onSnapshot(qRooms, (snapshot) => {
+        customRooms = snapshot.docs.map((d) => ({ id: d.id, name: d.data().name || "未命名" }));
+        renderRooms();
+      }, (err) => console.warn("讀取房間失敗：", err)));
+
+      // 3. 監聽聊天訊息
+      const qMsgs = query(collection(db, "messages"), orderBy("createdAt", "asc"));
+      unsubs.push(onSnapshot(qMsgs, (snapshot) => {
+        allMessages = snapshot.docs.map((d) => d.data());
+        renderMessages();
+        updateProfileStats();
+        if (activeTab === "members") renderMembers();
+      }, (err) => console.warn("讀取訊息失敗：", err)));
+    }
+
+    // 發佈貼文
+    postForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = postInput.value.trim();
+      if (!text || !currentUser) return;
+      postInput.value = "";
+      try {
+        await addDoc(collection(db, "posts"), {
+          text,
+          uid: currentUser.uid,
+          displayName: currentUser.displayName || currentUser.email,
+          photoURL: currentUser.photoURL || "",
+          likes: [],
+          comments: [],
+          createdAt: serverTimestamp()
+        });
+      } catch (err) {
+        alert("發文失敗：" + err.message + "\n（請確認 Firestore 規則已放行 posts 集合）");
+      }
+    });
+
+    // 渲染貼文牆
+    function renderPosts() {
+      const frag = document.createDocumentFragment();
+      if (!allPosts.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-state";
+        empty.textContent = "還沒有任何貼文，發佈第一則動態吧！";
+        frag.appendChild(empty);
+        postsList.replaceChildren(frag);
+        return;
+      }
+
+      allPosts.forEach((post) => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        // 貼文頭部
+        const header = document.createElement("div");
+        header.className = "post-header";
+        header.appendChild(makeAvatar(post.displayName || "使用者", post.photoURL));
+        const info = document.createElement("div");
+        info.className = "post-author-info";
+        const author = document.createElement("span");
+        author.className = "post-author";
+        author.textContent = post.displayName || "使用者";
+        const time = document.createElement("span");
+        time.className = "post-time";
+        time.textContent = formatDateTime(post.createdAt);
+        info.append(author, time);
+        header.appendChild(info);
+
+        // 內文
+        const body = document.createElement("div");
+        body.className = "post-body";
+        body.textContent = post.text || "";
+
+        // 互動列（按讚、留言）
+        const likes = Array.isArray(post.likes) ? post.likes : [];
+        const comments = Array.isArray(post.comments) ? post.comments : [];
+        const isLiked = currentUser && likes.includes(currentUser.uid);
+
+        const actions = document.createElement("div");
+        actions.className = "post-actions";
+
+        const likeBtn = document.createElement("button");
+        likeBtn.type = "button";
+        likeBtn.className = `action-btn${isLiked ? " liked" : ""}`;
+        likeBtn.textContent = `${isLiked ? "❤️" : "🤍"} 讚${likes.length ? ` (${likes.length})` : ""}`;
+        likeBtn.addEventListener("click", async () => {
+          if (!currentUser) return;
+          try {
+            await updateDoc(doc(db, "posts", post.id), {
+              likes: isLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+            });
+          } catch (err) {
+            alert("按讚失敗：" + err.message);
+          }
+        });
+
+        const commentBtn = document.createElement("button");
+        commentBtn.type = "button";
+        commentBtn.className = "action-btn";
+        commentBtn.textContent = `💬 留言${comments.length ? ` (${comments.length})` : ""}`;
+
+        const commentsSection = document.createElement("div");
+        commentsSection.className = `comments-section${openCommentIds.has(post.id) ? " open" : ""}`;
+
+        commentBtn.addEventListener("click", () => {
+          if (openCommentIds.has(post.id)) openCommentIds.delete(post.id);
+          else openCommentIds.add(post.id);
+          commentsSection.classList.toggle("open");
+        });
+
+        actions.append(likeBtn, commentBtn);
+
+        // 留言列表
+        comments.forEach((c) => {
+          const item = document.createElement("div");
+          item.className = "comment-item";
+          item.appendChild(makeAvatar(c.displayName || "使用者", c.photoURL, "sm"));
+          const bubble = document.createElement("div");
+          bubble.className = "comment-bubble";
+          const top = document.createElement("div");
+          const cAuthor = document.createElement("span");
+          cAuthor.className = "comment-author";
+          cAuthor.textContent = c.displayName || "使用者";
+          const cTime = document.createElement("span");
+          cTime.className = "comment-time";
+          cTime.textContent = c.timeStr || "";
+          top.append(cAuthor, cTime);
+          const cText = document.createElement("div");
+          cText.className = "comment-text";
+          cText.textContent = c.text || "";
+          bubble.append(top, cText);
+          item.appendChild(bubble);
+          commentsSection.appendChild(item);
+        });
+
+        // 新增留言表單
+        const cForm = document.createElement("form");
+        cForm.className = "comment-form";
+        const cInput = document.createElement("input");
+        cInput.type = "text";
+        cInput.className = "comment-input";
+        cInput.placeholder = "寫下留言...";
+        const cSend = document.createElement("button");
+        cSend.type = "submit";
+        cSend.className = "comment-send";
+        cSend.textContent = "送出";
+        cForm.append(cInput, cSend);
+        cForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const text = cInput.value.trim();
+          if (!text || !currentUser) return;
+          cInput.value = "";
+          const now = new Date();
+          const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+          openCommentIds.add(post.id);
+          try {
+            await updateDoc(doc(db, "posts", post.id), {
+              comments: arrayUnion({
+                uid: currentUser.uid,
+                displayName: currentUser.displayName || currentUser.email,
+                photoURL: currentUser.photoURL || "",
+                text,
+                timeStr
+              })
+            });
+          } catch (err) {
+            alert("留言失敗：" + err.message);
+          }
+        });
+        commentsSection.appendChild(cForm);
+
+        card.append(header, body, actions, commentsSection);
+        frag.appendChild(card);
+      });
+
+      postsList.replaceChildren(frag);
+    }
 
     // 新增聊天室
     addRoomBtn.addEventListener("click", async () => {
@@ -203,7 +668,6 @@
       if (!rawName) return;
       const name = rawName.trim().slice(0, 20);
       if (!name) return;
-
       try {
         const docRef = await addDoc(collection(db, "rooms"), {
           name,
@@ -212,33 +676,13 @@
         });
         selectRoom({ id: docRef.id, name });
       } catch (err) {
-        alert("新增聊天室失敗：" + err.message + "\n（如果是權限不足，請確認 Firestore 安全規則有放行 rooms 集合）");
-      }
-    });
-
-    // 監聽登入狀態
-    onAuthStateChanged(auth, (user) => {
-      if (unsubscribeMsgs) unsubscribeMsgs();
-      if (unsubscribeRooms) unsubscribeRooms();
-      unsubscribeMsgs = null;
-      unsubscribeRooms = null;
-      messagesDiv.replaceChildren();
-      currentUser = user;
-      if (user) {
-        loginScreen.style.display = "none";
-        chatScreen.style.display = "flex";
-        renderRooms();
-        listenRooms();
-        listenMessages();
-      } else {
-        loginScreen.style.display = "flex";
-        chatScreen.style.display = "none";
+        alert("新增聊天室失敗：" + err.message + "\n（請確認 Firestore 規則有放行 rooms 集合）");
       }
     });
 
     function selectRoom(room) {
       currentRoom = room;
-      roomTitle.textContent = `KINF · #${room.name}`;
+      if (activeTab === "chat") headerTitle.textContent = `KINF · #${room.name}`;
       msgInput.placeholder = `傳送訊息到 #${room.name}...`;
       renderRooms();
       renderMessages();
@@ -258,43 +702,6 @@
       roomList.replaceChildren(frag);
     }
 
-    function listenRooms() {
-      const q = query(collection(db, "rooms"), orderBy("createdAt", "asc"));
-      unsubscribeRooms = onSnapshot(q, (snapshot) => {
-        customRooms = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          name: doc.data().name || "未命名"
-        }));
-        renderRooms();
-      }, (err) => {
-        console.warn("讀取聊天室列表失敗：", err);
-      });
-    }
-
-    function formatTime(timestamp) {
-      if (!timestamp || typeof timestamp.toDate !== "function") return "";
-      const d = timestamp.toDate();
-      const hh = String(d.getHours()).padStart(2, "0");
-      const mm = String(d.getMinutes()).padStart(2, "0");
-      return `${hh}:${mm}`;
-    }
-
-    function makeAvatar(displayName, photoURL) {
-      const avatar = document.createElement("span");
-      avatar.className = "avatar";
-      avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = Array.from(displayName.trim())[0]?.toLocaleUpperCase() || "？";
-
-      if (typeof photoURL !== "string" || !photoURL.startsWith("https://")) return avatar;
-
-      const photo = document.createElement("img");
-      photo.alt = "";
-      photo.referrerPolicy = "no-referrer";
-      photo.addEventListener("load", () => avatar.appendChild(photo), { once: true });
-      photo.src = photoURL;
-      return avatar;
-    }
-
     function renderMessages() {
       const roomMessages = allMessages.filter((data) => (data.roomId || DEFAULT_ROOM.id) === currentRoom.id);
       const rows = document.createDocumentFragment();
@@ -308,26 +715,21 @@
         const avatar = makeAvatar(displayName || senderName, (isMine && currentUser.photoURL) || data.photoURL);
         const content = document.createElement("div");
         content.className = "msg-content";
-
         const meta = document.createElement("div");
         meta.className = "msg-meta";
         const sender = document.createElement("span");
-        sender.className = "msg-sender";
         sender.textContent = senderName;
         meta.appendChild(sender);
-
-        const timeStr = formatTime(data.createdAt);
+        const timeStr = formatDateTime(data.createdAt, true);
         if (timeStr) {
-          const timeEl = document.createElement("span");
-          timeEl.className = "msg-time";
-          timeEl.textContent = timeStr;
-          meta.appendChild(timeEl);
+          const tEl = document.createElement("span");
+          tEl.className = "msg-time";
+          tEl.textContent = timeStr;
+          meta.appendChild(tEl);
         }
-
         const bubble = document.createElement("div");
         bubble.className = "msg-bubble";
         bubble.textContent = data.text;
-
         content.append(meta, bubble);
         row.append(avatar, content);
         rows.appendChild(row);
@@ -335,7 +737,7 @@
 
       if (!rows.hasChildNodes()) {
         const empty = document.createElement("p");
-        empty.className = "chat-state";
+        empty.className = "empty-state";
         empty.textContent = `「#${currentRoom.name}」還沒有訊息，先打個招呼吧！`;
         rows.appendChild(empty);
       }
@@ -343,16 +745,6 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    // 即時監聽所有訊息並在前端依房間篩選
-    function listenMessages() {
-      const q = query(collection(db, "messages"), orderBy("createdAt", "asc"));
-      unsubscribeMsgs = onSnapshot(q, (snapshot) => {
-        allMessages = snapshot.docs.map((doc) => doc.data());
-        renderMessages();
-      });
-    }
-
-    // 傳送訊息
     chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = msgInput.value.trim();
@@ -371,6 +763,49 @@
         alert("傳送失敗：" + err.message);
       }
     });
+
+    // 成員名單（彙整目前有發言或發文的朋友）
+    function renderMembers() {
+      const map = new Map();
+      if (currentUser) {
+        map.set(currentUser.uid, {
+          uid: currentUser.uid,
+          displayName: currentUser.displayName || currentUser.email,
+          photoURL: currentUser.photoURL || ""
+        });
+      }
+      allPosts.forEach((p) => {
+        if (p.uid && !map.has(p.uid)) map.set(p.uid, { uid: p.uid, displayName: p.displayName || "使用者", photoURL: p.photoURL || "" });
+      });
+      allMessages.forEach((m) => {
+        if (m.uid && !map.has(m.uid)) map.set(m.uid, { uid: m.uid, displayName: m.displayName || "使用者", photoURL: m.photoURL || "" });
+      });
+
+      const frag = document.createDocumentFragment();
+      map.forEach((member) => {
+        const card = document.createElement("div");
+        card.className = "card member-row";
+        card.appendChild(makeAvatar(member.displayName, member.photoURL));
+        const name = document.createElement("span");
+        name.className = "member-name";
+        name.textContent = member.displayName;
+        card.appendChild(name);
+        if (currentUser && member.uid === currentUser.uid) {
+          const badge = document.createElement("span");
+          badge.className = "member-badge";
+          badge.textContent = "我";
+          card.appendChild(badge);
+        }
+        frag.appendChild(card);
+      });
+      membersList.replaceChildren(frag);
+    }
+
+    function updateProfileStats() {
+      if (!currentUser) return;
+      statPosts.textContent = allPosts.filter((p) => p.uid === currentUser.uid).length;
+      statMsgs.textContent = allMessages.filter((m) => m.uid === currentUser.uid).length;
+    }
   </script>
 </body>
 </html>
