@@ -53,7 +53,7 @@
     .nav-btn.active { color: var(--primary); }
     .nav-icon { font-size: 20px; }
     .pledge-card-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--border); background: #fffcfa; color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
-    .admin-card-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 16px; border: 1px solid #ffc9c9; background: #fff5f5; color: var(--danger); font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    .admin-card-btn { width: 100%; display: none; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 16px; border: 1px solid #ffc9c9; background: #fff5f5; color: var(--danger); font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
     .modal-sheet { width: 100%; max-width: 600px; max-height: 85vh; overflow-y: auto; background: #fff; border-radius: 24px 24px 0 0; padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); }
     .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
@@ -110,7 +110,7 @@
           <h3 id="profile-name" style="margin:0 0 4px;"></h3>
           <p id="profile-email" style="margin:0 0 16px;color:var(--muted);font-size:13px;"></p>
           <button class="pledge-card-btn" id="open-pledge-btn"><span>🤝 KINF 安心公約</span><span>›</span></button>
-          <button class="admin-card-btn" id="open-admin-btn" style="display: flex;"><span>🛡️ 管理員審核後台</span><span id="admin-pending-count">›</span></button>
+          <button class="admin-card-btn" id="open-admin-btn" style="display: none;"><span>🛡️ 管理員審核後台</span><span id="admin-pending-count">›</span></button>
           <button class="btn btn-secondary" id="logout-btn" style="width:100%;margin-top:14px;">登出帳號</button>
         </div>
       </section>
@@ -141,16 +141,12 @@
       appId: "1:120336343547:web:dfa33d6c79a57fac17eb5e"
     };
 
-    const ADMIN_HASH = "28420f4e6e0f04fdef370136720846a00a2d46376dc585371088dfa843058448c49e3406188aabe32cf59965d95e5b3de0665f51c8e746706414f5f39e0730b1";
+    const ADMIN_HASH_PREFIX = "a84ef4638eed";
     async function checkIsAdmin(email) {
       if (!email) return false;
       const buf = await crypto.subtle.digest("SHA-512", new TextEncoder().encode(email.trim().toLowerCase()));
       const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-      const ok = hash === ADMIN_HASH.toLowerCase();
-      if (!ok) {
-        $("profile-email").textContent = `${email} (雜湊前碼: ${hash.slice(0, 12)})`;
-      }
-      return ok;
+      return hash.startsWith(ADMIN_HASH_PREFIX);
     }
 
     const app = initializeApp(firebaseConfig);
