@@ -512,7 +512,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, addDoc, query, orderBy, onSnapshot,
-      serverTimestamp, doc, updateDoc, deleteDoc, arrayUnion, arrayRemove, where
+      serverTimestamp, doc, updateDoc, deleteDoc, arrayUnion, arrayRemove
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -533,8 +533,8 @@
     let currentRoomId = "lobby";
     let currentRoomData = { id: "lobby", name: "大廳", createdBy: null };
     let allRooms = [];
+    let allMessages = [];
     let pendingPostImage = null;
-    let unsubMessages = null;
     let membersMap = {};
 
     // Helpers
@@ -547,6 +547,10 @@
       if (!ts) return "剛剛";
       const d = ts.toDate ? ts.toDate() : new Date(ts);
       return d.toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+    function getMillis(ts) {
+      if (!ts) return Date.now();
+      return ts.toMillis ? ts.toMillis() : (ts.toDate ? ts.toDate().getTime() : Number(ts) || 0);
     }
     function openLightbox(src) {
       document.getElementById("lightbox-img").src = src;
@@ -624,7 +628,7 @@
     });
 
     function initListeners() {
-      // Posts
+      // Posts (相容舊欄位 displayName / photoURL)
       const postsQ = query(collection(db, "posts"), orderBy("createdAt", "desc"));
       onSnapshot(postsQ, (snap) => {
         let myPosts = 0;
@@ -633,8 +637,10 @@
         snap.forEach(docSnap => {
           const p = docSnap.data();
           const pid = docSnap.id;
+          const authorName = p.name || p.displayName || "成員";
+          const authorPhoto = p.photo || p.photoURL || "";
           if (p.uid === currentUser.uid) myPosts++;
-          if (p.uid) membersMap[p.uid] = { name: p.name, photo: p.photo, email: p.email || "" };
+          if (p.uid) membersMap[p.uid] = { name: authorName, photo: authorPhoto, email: p.email || "" };
 
           const likes = p.likes || [];
           const isLiked = likes.includes(currentUser.uid);
@@ -645,9 +651,9 @@
           card.innerHTML = `
             <div class="post-header">
               <div class="post-author">
-                <img src="${escapeHtml(p.photo || '')}" alt="">
+                <img src="${escapeHtml(authorPhoto)}" alt="">
                 <div>
-                  <div class="name">${escapeHtml(p.name || '成員')}</div>
+                  <div class="name">${escapeHtml(authorName)}</div>
                   <div class="time">${formatTime(p.createdAt)}</div>
                 </div>
               </div>
@@ -664,7 +670,7 @@
               </button>
             </div>
             <div class="comments-section" id="cmt-${pid}">
-              ${comments.map(c => `<div class="comment-item"><strong>${escapeHtml(c.name)}</strong>${escapeHtml(c.text)}</div>`).join("")}
+              ${comments.map(c => `<div class="comment-item"><strong>${escapeHtml(c.name || c.displayName || '成員')}</strong>${escapeHtml(c.text)}</div>`).join("")}
               <form class="comment-form" data-cmt-form="${pid}">
                 <input type="text" placeholder="寫下留言..." required>
                 <button type="submit" class="primary-btn" style="padding:5px 12px; font-size:0.82rem; border-radius:999px;">送出</button>
@@ -717,23 +723,33 @@
         allRooms = [{ id: "lobby", name: "大廳", createdBy: null }];
         snap.forEach(d => allRooms.push({ id: d.id, ...d.data() }));
         if (!allRooms.find(r => r.id === currentRoomId)) {
-          switchRoom("lobby");
+          currentRoomId = "lobby";
         }
         renderRooms();
+        renderMessages();
       });
 
-      // Initial room
-      switchRoom("lobby");
-
-      // Count user messages across all rooms
-      onSnapshot(query(collection(db, "messages")), (snap) => {
+      // Messages (不用複合索引，直接讀取全部訊息並在前端過濾與排序，舊訊息沒 roomId 自動歸到大廳)
+      onSnapshot(collection(db, "messages"), (snap) => {
+        allMessages = [];
         let myMsgs = 0;
-        snap.forEach(d => {
-          const m = d.data();
+        snap.forEach(docSnap => {
+          const m = docSnap.data();
+          const authorName = m.name || m.displayName || "成員";
+          const authorPhoto = m.photo || m.photoURL || "";
           if (m.uid === currentUser.uid) myMsgs++;
-          if (m.uid) membersMap[m.uid] = { name: m.name, photo: m.photo, email: m.email || "" };
+          if (m.uid) membersMap[m.uid] = { name: authorName, photo: authorPhoto, email: m.email || "" };
+          allMessages.push({
+            id: docSnap.id,
+            ...m,
+            _roomId: m.roomId || "lobby",
+            _name: authorName,
+            _photo: authorPhoto
+          });
         });
+        allMessages.sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
         document.getElementById("stat-msgs").textContent = myMsgs;
+        renderMessages();
         renderMembers();
       });
     }
@@ -795,7 +811,11 @@
         const b = document.createElement("button");
         b.className = "room-pill" + (r.id === currentRoomId ? " active" : "");
         b.textContent = `# ${r.name}`;
-        b.onclick = () => switchRoom(r.id);
+        b.onclick = () => {
+          currentRoomId = r.id;
+          renderRooms();
+          renderMessages();
+        };
         bar.appendChild(b);
       });
       const addBtn = document.createElement("button");
@@ -824,60 +844,53 @@
         createdBy: currentUser.uid,
         createdAt: serverTimestamp()
       });
-      switchRoom(docRef.id);
+      currentRoomId = docRef.id;
+      renderRooms();
+      renderMessages();
     }
 
     document.getElementById("delete-room-btn").onclick = async () => {
       if (!currentRoomData || currentRoomData.id === "lobby") return;
       if (confirm(`確定要刪除「# ${currentRoomData.name}」聊天室嗎？`)) {
         await deleteDoc(doc(db, "rooms", currentRoomData.id));
-        switchRoom("lobby");
+        currentRoomId = "lobby";
+        renderRooms();
+        renderMessages();
       }
     };
 
-    function switchRoom(roomId) {
-      currentRoomId = roomId;
-      renderRooms();
-      if (unsubMessages) unsubMessages();
-      const q = query(
-        collection(db, "messages"),
-        where("roomId", "==", roomId),
-        orderBy("createdAt", "asc")
-      );
-      unsubMessages = onSnapshot(q, (snap) => {
-        const box = document.getElementById("messages");
-        box.innerHTML = "";
-        snap.forEach(docSnap => {
-          const m = docSnap.data();
-          const mid = docSnap.id;
-          const isMine = m.uid === currentUser.uid;
-          const div = document.createElement("div");
-          div.className = "msg" + (isMine ? " mine" : "");
-          div.innerHTML = `
-            <img class="avatar" src="${escapeHtml(m.photo || '')}" alt="">
-            <div class="msg-content">
-              <div class="msg-meta">
-                <span>${escapeHtml(m.name || '成員')} · ${formatTime(m.createdAt)}</span>
-                ${isMine ? `<button class="msg-del-btn" title="刪除訊息">🗑</button>` : ""}
-              </div>
-              ${m.text ? `<div class="msg-bubble">${escapeHtml(m.text)}</div>` : ""}
-              ${m.image ? `<img class="msg-img" src="${m.image}" alt="聊天圖片">` : ""}
+    function renderMessages() {
+      const box = document.getElementById("messages");
+      box.innerHTML = "";
+      const filtered = allMessages.filter(m => m._roomId === currentRoomId);
+      filtered.forEach(m => {
+        const isMine = m.uid === currentUser.uid;
+        const div = document.createElement("div");
+        div.className = "msg" + (isMine ? " mine" : "");
+        div.innerHTML = `
+          <img class="avatar" src="${escapeHtml(m._photo || '')}" alt="">
+          <div class="msg-content">
+            <div class="msg-meta">
+              <span>${escapeHtml(m._name || '成員')} · ${formatTime(m.createdAt)}</span>
+              ${isMine ? `<button class="msg-del-btn" title="刪除訊息">🗑</button>` : ""}
             </div>
-          `;
-          const imgEl = div.querySelector(".msg-img");
-          if (imgEl) imgEl.onclick = () => openLightbox(m.image);
-          const delBtn = div.querySelector(".msg-del-btn");
-          if (delBtn) {
-            delBtn.onclick = async () => {
-              if (confirm("確定要刪除這則訊息嗎？")) {
-                await deleteDoc(doc(db, "messages", mid));
-              }
-            };
-          }
-          box.appendChild(div);
-        });
-        box.scrollTop = box.scrollHeight;
+            ${m.text ? `<div class="msg-bubble">${escapeHtml(m.text)}</div>` : ""}
+            ${m.image ? `<img class="msg-img" src="${m.image}" alt="聊天圖片">` : ""}
+          </div>
+        `;
+        const imgEl = div.querySelector(".msg-img");
+        if (imgEl) imgEl.onclick = () => openLightbox(m.image);
+        const delBtn = div.querySelector(".msg-del-btn");
+        if (delBtn) {
+          delBtn.onclick = async () => {
+            if (confirm("確定要刪除這則訊息嗎？")) {
+              await deleteDoc(doc(db, "messages", m.id));
+            }
+          };
+        }
+        box.appendChild(div);
       });
+      box.scrollTop = box.scrollHeight;
     }
 
     // Send text message
