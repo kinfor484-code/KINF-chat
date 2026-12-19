@@ -5,500 +5,84 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#ff6b6b" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="KINF" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>KINF</title>
   <style>
     :root {
-      --primary: #ff6b6b;
-      --primary-dark: #ee5253;
-      --bg: #fff9f5;
-      --card: #ffffff;
-      --text: #2d3436;
-      --muted: #636e72;
-      --border: #f1e6e0;
-      --accent: #ffeaa7;
-      --success: #00b894;
-      --danger: #d63031;
+      --primary: #ff6b6b; --bg: #fff9f5; --card: #ffffff;
+      --text: #2d3436; --muted: #636e72; --border: #f1e6e0;
+      --success: #00b894; --danger: #d63031;
       --shadow: 0 8px 24px rgba(255, 107, 107, 0.1);
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 84px;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
     .hidden { display: none !important; }
-
-    /* Auth Screen */
-    #auth-screen {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      background: linear-gradient(160deg, #fff5f5 0%, #fff9f5 100%);
-    }
-
-    .brand-logo {
-      width: 84px;
-      height: 84px;
-      border-radius: 26px;
-      background: linear-gradient(135deg, var(--primary), #ff9f43);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 40px;
-      color: #fff;
-      font-weight: 900;
-      box-shadow: 0 12px 28px rgba(255, 107, 107, 0.28);
-      margin: 0 auto 18px;
-    }
-
-    .auth-card {
-      width: 100%;
-      max-width: 380px;
-      background: var(--card);
-      border-radius: 24px;
-      padding: 32px 24px;
-      box-shadow: var(--shadow);
-      border: 1px solid var(--border);
-    }
-
-    .auth-card h1 {
-      margin: 0 0 8px;
-      font-size: 28px;
-      letter-spacing: 1px;
-    }
-
-    .auth-card p {
-      margin: 0 0 24px;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .google-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 14px 16px;
-      border: 1px solid #dfe6e9;
-      border-radius: 14px;
-      background: #fff;
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .google-btn:active { transform: scale(0.98); }
-
-    /* Header */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(255, 249, 245, 0.92);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    header h2 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-      padding: 16px;
-    }
-
-    .card {
-      background: var(--card);
-      border-radius: 20px;
-      padding: 16px;
-      margin-bottom: 14px;
-      border: 1px solid var(--border);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
-    }
-
-    textarea, input[type="text"], input[type="search"], select {
-      width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 15px;
-      font-family: inherit;
-      background: #fffcfa;
-      color: var(--text);
-      outline: none;
-    }
-
-    textarea:focus, input:focus {
-      border-color: var(--primary);
-    }
-
-    .btn {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: #f5ebe6;
-      color: var(--text);
-    }
-
-    .btn-danger {
-      background: #ffe3e3;
-      color: var(--danger);
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 12px;
-      border-radius: 10px;
-    }
-
-    .post-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-
-    .user-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      object-fit: cover;
-      background: #ffeaa7;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      color: #d35400;
-      flex-shrink: 0;
-    }
-
-    .user-name {
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .timestamp {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .post-content {
-      font-size: 15px;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      word-break: break-word;
-      margin: 8px 0 12px;
-    }
-
-    /* Chat Rooms */
-    .rooms-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .room-pill {
-      padding: 7px 14px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      background: #fffcfa;
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .room-pill.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .chat-box {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 55vh;
-      overflow-y: auto;
-      padding: 4px 0 12px;
-    }
-
-    .msg {
-      display: flex;
-      flex-direction: column;
-      max-width: 82%;
-    }
-
-    .msg.mine {
-      align-self: flex-end;
-      align-items: flex-end;
-    }
-
-    .msg-bubble {
-      padding: 10px 14px;
-      border-radius: 18px;
-      background: #fff;
-      border: 1px solid var(--border);
-      font-size: 14px;
-      line-height: 1.45;
-      word-break: break-word;
-    }
-
-    .msg.mine .msg-bubble {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .msg-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
-
-    .chat-input-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    /* Bottom Nav */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
-      z-index: 60;
-    }
-
-    .nav-btn {
-      background: none;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 4px 14px;
-    }
-
-    .nav-btn.active {
-      color: var(--primary);
-    }
-
-    .nav-icon {
-      font-size: 20px;
-    }
-
-    /* Profile buttons */
-    .pledge-card-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: #fffcfa;
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    .admin-card-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      border-radius: 16px;
-      border: 1px solid #ffc9c9;
-      background: #fff5f5;
-      color: var(--danger);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      z-index: 100;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .modal-sheet {
-      width: 100%;
-      max-width: 600px;
-      max-height: 85vh;
-      overflow-y: auto;
-      background: #fff;
-      border-radius: 24px 24px 0 0;
-      padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .modal-header h3 {
-      margin: 0;
-      font-size: 18px;
-    }
-
-    .report-badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 700;
-      background: #ffe3e3;
-      color: var(--danger);
-    }
-
-    .report-badge.resolved {
-      background: #e6fcf5;
-      color: var(--success);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 32px 16px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .toast {
-      position: fixed;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #2d3436;
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 200;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
-    }
+    #auth-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; background: linear-gradient(160deg, #fff5f5 0%, #fff9f5 100%); }
+    .brand-logo { width: 84px; height: 84px; border-radius: 26px; background: linear-gradient(135deg, var(--primary), #ff9f43); display: flex; align-items: center; justify-content: center; font-size: 40px; color: #fff; font-weight: 900; box-shadow: 0 12px 28px rgba(255, 107, 107, 0.28); margin: 0 auto 18px; }
+    .auth-card { width: 100%; max-width: 380px; background: var(--card); border-radius: 24px; padding: 32px 24px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .auth-card h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: 1px; }
+    .auth-card p { margin: 0 0 24px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .google-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 16px; border: 1px solid #dfe6e9; border-radius: 14px; background: #fff; color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer; }
+    header { position: sticky; top: 0; z-index: 50; background: rgba(255, 249, 245, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    header h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .card { background: var(--card); border-radius: 20px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03); }
+    textarea, input[type="text"], input[type="search"], select { width: 100%; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-size: 15px; font-family: inherit; background: #fffcfa; color: var(--text); outline: none; }
+    .btn { border: none; border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #f5ebe6; color: var(--text); }
+    .btn-danger { background: #ffe3e3; color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+    .post-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .user-row { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #ffeaa7; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #d35400; flex-shrink: 0; }
+    .user-name { font-weight: 700; font-size: 14px; }
+    .timestamp { font-size: 12px; color: var(--muted); }
+    .post-content { font-size: 15px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; margin: 8px 0 12px; }
+    .rooms-bar { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .room-pill { padding: 7px 14px; border-radius: 99px; border: 1px solid var(--border); background: #fffcfa; color: var(--text); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .room-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chat-box { display: flex; flex-direction: column; gap: 10px; max-height: 55vh; overflow-y: auto; padding: 4px 0 12px; }
+    .msg { display: flex; flex-direction: column; max-width: 82%; }
+    .msg.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-bubble { padding: 10px 14px; border-radius: 18px; background: #fff; border: 1px solid var(--border); font-size: 14px; line-height: 1.45; word-break: break-word; }
+    .msg.mine .msg-bubble { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .msg-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .chat-input-row { display: flex; gap: 8px; margin-top: 8px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); z-index: 60; }
+    .nav-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 14px; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-icon { font-size: 20px; }
+    .pledge-card-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--border); background: #fffcfa; color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    .admin-card-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 16px; border: 1px solid #ffc9c9; background: #fff5f5; color: var(--danger); font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+    .modal-sheet { width: 100%; max-width: 600px; max-height: 85vh; overflow-y: auto; background: #fff; border-radius: 24px 24px 0 0; padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-header h3 { margin: 0; font-size: 18px; }
+    .report-badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #ffe3e3; color: var(--danger); }
+    .report-badge.resolved { background: #e6fcf5; color: var(--success); }
+    .empty-state { text-align: center; padding: 32px 16px; color: var(--muted); font-size: 14px; }
+    .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: #2d3436; color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 600; z-index: 200; }
   </style>
 </head>
 <body>
-
-  <!-- Auth Screen -->
   <div id="auth-screen">
     <div class="auth-card">
       <div class="brand-logo">K</div>
       <h1>KINF</h1>
       <p>溫暖、安心、只屬於彼此的小天地。<br>使用 Google 帳號登入即可加入。</p>
-      <button class="google-btn" id="login-btn">
-        <span>🔑</span> 使用 Google 帳號登入
-      </button>
+      <button class="google-btn" id="login-btn"><span>🔑</span> 使用 Google 帳號登入</button>
     </div>
   </div>
-
-  <!-- App Shell -->
   <div id="app-shell" class="hidden">
-    <header>
-      <h2>🧡 KINF</h2>
-      <span id="header-badge" style="font-size:12px;color:var(--muted);font-weight:600;">安心社群</span>
-    </header>
-
+    <header><h2>🧡 KINF</h2><span style="font-size:12px;color:var(--muted);font-weight:600;">安心社群</span></header>
     <div class="container">
-      <!-- Feed Tab -->
       <section id="tab-feed">
         <div class="card">
           <textarea id="post-input" rows="3" placeholder="分享今天的心情、日常或小確幸..."></textarea>
-          <div style="display:flex;justify-content:flex-end;margin-top:10px;">
-            <button class="btn btn-primary" id="post-btn">發布動態</button>
-          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:10px;"><button class="btn btn-primary" id="post-btn">發布動態</button></div>
         </div>
         <div id="posts-list"></div>
       </section>
-
-      <!-- Chat Tab (含新增聊天室) -->
       <section id="tab-chat" class="hidden">
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
@@ -513,8 +97,6 @@
           </div>
         </div>
       </section>
-
-      <!-- Friends Tab -->
       <section id="tab-friends" class="hidden">
         <div class="card">
           <h3 style="margin:0 0 10px;font-size:16px;">我的好友與成員</h3>
@@ -522,134 +104,33 @@
           <div id="members-list" style="margin-top:12px;"></div>
         </div>
       </section>
-
-      <!-- Profile Tab -->
       <section id="tab-profile" class="hidden">
         <div class="card" style="text-align:center;">
           <div id="profile-avatar" class="avatar" style="width:72px;height:72px;font-size:28px;margin:0 auto 12px;"></div>
           <h3 id="profile-name" style="margin:0 0 4px;"></h3>
           <p id="profile-email" style="margin:0 0 16px;color:var(--muted);font-size:13px;"></p>
-
-          <button class="pledge-card-btn" id="open-pledge-btn">
-            <span>🤝 KINF 安心公約</span>
-            <span>›</span>
-          </button>
-
-          <button class="admin-card-btn" id="open-admin-btn" style="display: flex;">
-            <span>🛡️ 管理員審核後台</span>
-            <span id="admin-pending-count">›</span>
-          </button>
-
+          <button class="pledge-card-btn" id="open-pledge-btn"><span>🤝 KINF 安心公約</span><span>›</span></button>
+          <button class="admin-card-btn" id="open-admin-btn" style="display: flex;"><span>🛡️ 管理員審核後台</span><span id="admin-pending-count">›</span></button>
           <button class="btn btn-secondary" id="logout-btn" style="width:100%;margin-top:14px;">登出帳號</button>
         </div>
       </section>
     </div>
-
-    <!-- Bottom Navigation -->
     <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="feed">
-        <span class="nav-icon">🏠</span>
-        <span>動態</span>
-      </button>
-      <button class="nav-btn" data-tab="chat">
-        <span class="nav-icon">💬</span>
-        <span>聊天室</span>
-      </button>
-      <button class="nav-btn" data-tab="friends">
-        <span class="nav-icon">👥</span>
-        <span>成員</span>
-      </button>
-      <button class="nav-btn" data-tab="profile">
-        <span class="nav-icon">👤</span>
-        <span>我的</span>
-      </button>
+      <button class="nav-btn active" data-tab="feed"><span class="nav-icon">🏠</span><span>動態</span></button>
+      <button class="nav-btn" data-tab="chat"><span class="nav-icon">💬</span><span>聊天室</span></button>
+      <button class="nav-btn" data-tab="friends"><span class="nav-icon">👥</span><span>成員</span></button>
+      <button class="nav-btn" data-tab="profile"><span class="nav-icon">👤</span><span>我的</span></button>
     </nav>
   </div>
-
-  <!-- New Room Modal -->
-  <div id="new-room-modal" class="modal-backdrop hidden">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3>＋ 新增聊天室</h3>
-        <button class="btn btn-secondary btn-sm" id="close-new-room-btn">取消</button>
-      </div>
-      <label style="font-size:13px;font-weight:700;display:block;margin-bottom:6px;">聊天室名稱</label>
-      <input type="text" id="new-room-name" placeholder="例如：週末出遊、美食交流..." />
-      <button class="btn btn-primary" id="create-room-btn" style="width:100%;margin-top:12px;">建立聊天室</button>
-    </div>
-  </div>
-
-  <!-- Pledge Modal -->
-  <div id="pledge-modal" class="modal-backdrop hidden">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3>🤝 KINF 安心公約</h3>
-        <button class="btn btn-secondary btn-sm" id="close-pledge-btn">關閉</button>
-      </div>
-      <div style="font-size:14px;line-height:1.7;color:var(--text);">
-        <p>為了讓每位成員都能安心分享，我們共同守護：</p>
-        <ul>
-          <li>互相尊重，不張貼攻擊、騷擾或令人不適的內容。</li>
-          <li>保護隱私，未經同意不外傳他人的對話與照片。</li>
-          <li>遇到不當內容，歡迎隨時點擊 <strong>🚩 檢舉</strong>，交由管理員真人審核。</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-
-  <!-- Report Modal -->
-  <div id="report-modal" class="modal-backdrop hidden">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3>🚩 檢舉不當內容</h3>
-        <button class="btn btn-secondary btn-sm" id="close-report-btn">取消</button>
-      </div>
-      <p style="font-size:13px;color:var(--muted);margin-top:0;">檢舉後將交由管理員真人審核決定去留，不會自動刪除。</p>
-      <label style="font-size:13px;font-weight:700;display:block;margin-bottom:6px;">檢舉原因</label>
-      <select id="report-reason" style="margin-bottom:10px;">
-        <option value="騷擾或攻擊言論">騷擾或攻擊言論</option>
-        <option value="垃圾訊息或廣告">垃圾訊息或廣告</option>
-        <option value="洩漏個人隱私">洩漏個人隱私</option>
-        <option value="其他不當內容">其他不當內容</option>
-      </select>
-      <textarea id="report-note" rows="3" placeholder="補充說明（選填）..."></textarea>
-      <button class="btn btn-danger" id="submit-report-btn" style="width:100%;margin-top:12px;">送出檢舉</button>
-    </div>
-  </div>
-
-  <!-- Admin Modal -->
-  <div id="admin-modal" class="modal-backdrop hidden">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3>🛡️ 管理員審核後台</h3>
-        <button class="btn btn-secondary btn-sm" id="close-admin-btn">關閉</button>
-      </div>
-      <div id="admin-reports-list"></div>
-    </div>
-  </div>
-
+  <div id="new-room-modal" class="modal-backdrop hidden"><div class="modal-sheet"><div class="modal-header"><h3>＋ 新增聊天室</h3><button class="btn btn-secondary btn-sm" id="close-new-room-btn">取消</button></div><input type="text" id="new-room-name" placeholder="例如：週末出遊、美食交流..." /><button class="btn btn-primary" id="create-room-btn" style="width:100%;margin-top:12px;">建立聊天室</button></div></div>
+  <div id="pledge-modal" class="modal-backdrop hidden"><div class="modal-sheet"><div class="modal-header"><h3>🤝 KINF 安心公約</h3><button class="btn btn-secondary btn-sm" id="close-pledge-btn">關閉</button></div><div style="font-size:14px;line-height:1.7;"><ul><li>互相尊重，不張貼攻擊或騷擾內容。</li><li>保護隱私，未經同意不外傳對話與照片。</li><li>遇到不當內容請按 <strong>🚩 檢舉</strong> 交由管理員審核。</li></ul></div></div></div>
+  <div id="report-modal" class="modal-backdrop hidden"><div class="modal-sheet"><div class="modal-header"><h3>🚩 檢舉不當內容</h3><button class="btn btn-secondary btn-sm" id="close-report-btn">取消</button></div><select id="report-reason" style="margin-bottom:10px;"><option value="騷擾或攻擊言論">騷擾或攻擊言論</option><option value="垃圾訊息或廣告">垃圾訊息或廣告</option><option value="洩漏個人隱私">洩漏個人隱私</option><option value="其他不當內容">其他不當內容</option></select><textarea id="report-note" rows="3" placeholder="補充說明（選填）..."></textarea><button class="btn btn-danger" id="submit-report-btn" style="width:100%;margin-top:12px;">送出檢舉</button></div></div>
+  <div id="admin-modal" class="modal-backdrop hidden"><div class="modal-sheet"><div class="modal-header"><h3>🛡️ 管理員審核後台</h3><button class="btn btn-secondary btn-sm" id="close-admin-btn">關閉</button></div><div id="admin-reports-list"></div></div></div>
   <div id="toast" class="toast hidden"></div>
-
-  <script type="module">
+    <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      addDoc,
-      setDoc,
-      doc,
-      deleteDoc,
-      updateDoc,
-      onSnapshot,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, setDoc, doc, deleteDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAdlHOuENjJJP83i5kPyy8Fv4at88dfoc8",
@@ -664,430 +145,123 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
+    let allReports = [], currentUser = null, pendingReportTarget = null, allMembers = [], allRooms = [], allMessages = [], activeRoomId = "general";
 
-    // 管理員信箱的 SHA-512 雜湊值（已隱藏真實信箱）
-    const ADMIN_HASH = "e4d9be4219d1c26f72c3ceeea0e1c0bb6e849ad73f831b3b5ea33c78c83b83be0755328801ac0c99582c94054d25c777957d2db14f007cbebcc802c5b4382417";
-    let allReports = [];
-    let currentUser = null;
-    let pendingReportTarget = null;
-    let allMembers = [];
-    let allRooms = [];
-    let allMessages = [];
-    let activeRoomId = "general";
+    const $ = id => document.getElementById(id);
+    const showToast = msg => { const el = $("toast"); el.textContent = msg; el.classList.remove("hidden"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add("hidden"), 2500); };
+    const getMs = ts => ts?.toMillis ? ts.toMillis() : (ts?.seconds ? ts.seconds * 1000 : 0);
+    const fmtTime = ts => { const ms = getMs(ts); if (!ms) return "剛剛"; const d = new Date(ms); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+    const esc = (s="") => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 
-    async function checkIsAdmin(email) {
-      if (!email) return false;
-      const buf = await crypto.subtle.digest("SHA-512", new TextEncoder().encode(email.trim().toLowerCase()));
-      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-      return hash === ADMIN_HASH.toLowerCase();
-    }
+    $("login-btn").onclick = async () => { try { await signInWithPopup(auth, provider); } catch (e) { showToast("登入失敗：" + (e.message || e.code)); } };
+    $("logout-btn").onclick = async () => { await signOut(auth); location.reload(); };
 
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.add("hidden"), 2500);
-    }
-
-    function getMillis(ts) {
-      if (!ts) return 0;
-      if (typeof ts.toMillis === "function") return ts.toMillis();
-      if (ts.seconds) return ts.seconds * 1000;
-      return 0;
-    }
-
-    function formatTime(ts) {
-      const ms = getMillis(ts);
-      if (!ms) return "剛剛";
-      const d = new Date(ms);
-      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    }
-
-    function escapeHtml(str = "") {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    // Auth
-    document.getElementById("login-btn").addEventListener("click", async () => {
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        showToast("登入失敗：" + (err.message || err.code));
-      }
-    });
-
-    document.getElementById("logout-btn").addEventListener("click", async () => {
-      await signOut(auth);
-      location.reload();
-    });
-
-    onAuthStateChanged(auth, async (user) => {
+    onAuthStateChanged(auth, async user => {
       currentUser = user;
-      if (!user) {
-        document.getElementById("auth-screen").classList.remove("hidden");
-        document.getElementById("app-shell").classList.add("hidden");
-        return;
-      }
-
-      document.getElementById("auth-screen").classList.add("hidden");
-      document.getElementById("app-shell").classList.remove("hidden");
-
-      const avatarEl = document.getElementById("profile-avatar");
-      if (user.photoURL) {
-        avatarEl.innerHTML = `<img src="${escapeHtml(user.photoURL)}" class="avatar" style="width:72px;height:72px;" />`;
-      } else {
-        avatarEl.textContent = (user.displayName || "K")[0];
-      }
-      document.getElementById("profile-name").textContent = user.displayName || "KINF 成員";
-      document.getElementById("profile-email").textContent = user.email || "";
-
-      await setDoc(doc(db, "users", user.uid), {
-        uid: user.uid,
-        displayName: user.displayName || "KINF 成員",
-        photoURL: user.photoURL || "",
-        lastSeen: serverTimestamp()
-      }, { merge: true });
-
+      if (!user) { $("auth-screen").classList.remove("hidden"); $("app-shell").classList.add("hidden"); return; }
+      $("auth-screen").classList.add("hidden"); $("app-shell").classList.remove("hidden");
+      $("profile-avatar").innerHTML = user.photoURL ? `<img src="${esc(user.photoURL)}" class="avatar" style="width:72px;height:72px;" />` : esc((user.displayName||"K")[0]);
+      $("profile-name").textContent = user.displayName || "KINF 成員";
+      $("profile-email").textContent = user.email || "";
+      await setDoc(doc(db, "users", user.uid), { uid: user.uid, displayName: user.displayName || "KINF 成員", photoURL: user.photoURL || "", lastSeen: serverTimestamp() }, { merge: true });
       initListeners();
     });
 
-    // Navigation
-    document.querySelectorAll(".nav-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const tab = btn.dataset.tab;
-        ["feed", "chat", "friends", "profile"].forEach(t => {
-          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        });
-      });
+    document.querySelectorAll(".nav-btn").forEach(btn => btn.onclick = () => {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["feed","chat","friends","profile"].forEach(t => $(`tab-${t}`).classList.toggle("hidden", t !== btn.dataset.tab));
     });
 
-    // Modals
-    document.getElementById("open-new-room-btn").addEventListener("click", () => {
-      document.getElementById("new-room-name").value = "";
-      document.getElementById("new-room-modal").classList.remove("hidden");
-    });
-    document.getElementById("close-new-room-btn").addEventListener("click", () => {
-      document.getElementById("new-room-modal").classList.add("hidden");
-    });
-    document.getElementById("open-pledge-btn").addEventListener("click", () => {
-      document.getElementById("pledge-modal").classList.remove("hidden");
-    });
-    document.getElementById("close-pledge-btn").addEventListener("click", () => {
-      document.getElementById("pledge-modal").classList.add("hidden");
-    });
-    document.getElementById("close-report-btn").addEventListener("click", () => {
-      document.getElementById("report-modal").classList.add("hidden");
-      pendingReportTarget = null;
-    });
-    document.getElementById("open-admin-btn").addEventListener("click", () => {
-      renderAdminReports();
-      document.getElementById("admin-modal").classList.remove("hidden");
-    });
-    document.getElementById("close-admin-btn").addEventListener("click", () => {
-      document.getElementById("admin-modal").classList.add("hidden");
-    });
+    $("open-new-room-btn").onclick = () => { $("new-room-name").value = ""; $("new-room-modal").classList.remove("hidden"); };
+    $("close-new-room-btn").onclick = () => $("new-room-modal").classList.add("hidden");
+    $("open-pledge-btn").onclick = () => $("pledge-modal").classList.remove("hidden");
+    $("close-pledge-btn").onclick = () => $("pledge-modal").classList.add("hidden");
+    $("close-report-btn").onclick = () => { $("report-modal").classList.add("hidden"); pendingReportTarget = null; };
+    $("open-admin-btn").onclick = () => { renderAdmin(); $("admin-modal").classList.remove("hidden"); };
+    $("close-admin-btn").onclick = () => $("admin-modal").classList.add("hidden");
 
-    // Create Room
-    document.getElementById("create-room-btn").addEventListener("click", async () => {
-      const name = document.getElementById("new-room-name").value.trim();
-      if (!name || !currentUser) return;
-      try {
-        const ref = await addDoc(collection(db, "rooms"), {
-          name,
-          createdBy: currentUser.uid,
-          createdAt: serverTimestamp()
-        });
-        activeRoomId = ref.id;
-        document.getElementById("new-room-modal").classList.add("hidden");
-        renderRooms();
-        renderMessages();
-        showToast(`已建立聊天室「${name}」`);
-      } catch (err) {
-        showToast("建立失敗：" + (err.message || err.code));
-      }
-    });
+    $("create-room-btn").onclick = async () => {
+      const name = $("new-room-name").value.trim(); if (!name || !currentUser) return;
+      const ref = await addDoc(collection(db, "rooms"), { name, createdBy: currentUser.uid, createdAt: serverTimestamp() });
+      activeRoomId = ref.id; $("new-room-modal").classList.add("hidden"); renderRooms(); renderMsgs(); showToast(`已建立「${name}」`);
+    };
 
-    function openReportModal(target) {
-      pendingReportTarget = target;
-      document.getElementById("report-note").value = "";
-      document.getElementById("report-modal").classList.remove("hidden");
-    }
-
-    document.getElementById("submit-report-btn").addEventListener("click", async () => {
+    const openReport = target => { pendingReportTarget = target; $("report-note").value = ""; $("report-modal").classList.remove("hidden"); };
+    $("submit-report-btn").onclick = async () => {
       if (!pendingReportTarget || !currentUser) return;
-      const reason = document.getElementById("report-reason").value;
-      const note = document.getElementById("report-note").value.trim();
+      await addDoc(collection(db, "reports"), { targetType: pendingReportTarget.type, targetId: pendingReportTarget.id, targetContent: pendingReportTarget.content, targetAuthor: pendingReportTarget.author, reporterUid: currentUser.uid, reporterName: currentUser.displayName || "成員", reason: $("report-reason").value, note: $("report-note").value.trim(), status: "pending", createdAt: serverTimestamp() });
+      $("report-modal").classList.add("hidden"); pendingReportTarget = null; showToast("已送出檢舉");
+    };
 
-      try {
-        await addDoc(collection(db, "reports"), {
-          targetType: pendingReportTarget.type,
-          targetId: pendingReportTarget.id,
-          targetContent: pendingReportTarget.content,
-          targetAuthor: pendingReportTarget.author,
-          reporterUid: currentUser.uid,
-          reporterName: currentUser.displayName || "成員",
-          reason,
-          note,
-          status: "pending",
-          createdAt: serverTimestamp()
-        });
-        document.getElementById("report-modal").classList.add("hidden");
-        pendingReportTarget = null;
-        showToast("已送出檢舉，感謝你的回報");
-      } catch (err) {
-        showToast("檢舉送出失敗，請稍後再試");
-      }
-    });
+    $("post-btn").onclick = async () => {
+      const text = $("post-input").value.trim(); if (!text || !currentUser) return;
+      await addDoc(collection(db, "posts"), { text, authorUid: currentUser.uid, authorName: currentUser.displayName || "KINF 成員", authorPhoto: currentUser.photoURL || "", createdAt: serverTimestamp() });
+      $("post-input").value = ""; showToast("已發布動態");
+    };
 
-    // Post
-    document.getElementById("post-btn").addEventListener("click", async () => {
-      const text = document.getElementById("post-input").value.trim();
-      if (!text || !currentUser) return;
-      await addDoc(collection(db, "posts"), {
-        text,
-        authorUid: currentUser.uid,
-        authorName: currentUser.displayName || "KINF 成員",
-        authorPhoto: currentUser.photoURL || "",
-        createdAt: serverTimestamp()
-      });
-      document.getElementById("post-input").value = "";
-      showToast("動態已發布！");
-    });
-
-    // Chat
-    async function sendChat() {
-      const input = document.getElementById("chat-input");
-      const text = input.value.trim();
-      if (!text || !currentUser) return;
-      await addDoc(collection(db, "messages"), {
-        roomId: activeRoomId,
-        text,
-        authorUid: currentUser.uid,
-        authorName: currentUser.displayName || "KINF 成員",
-        createdAt: serverTimestamp()
-      });
-      input.value = "";
-    }
-    document.getElementById("send-chat-btn").addEventListener("click", sendChat);
-    document.getElementById("chat-input").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") sendChat();
-    });
-
-    document.getElementById("member-search").addEventListener("input", renderMembers);
+    const sendChat = async () => {
+      const text = $("chat-input").value.trim(); if (!text || !currentUser) return;
+      await addDoc(collection(db, "messages"), { roomId: activeRoomId, text, authorUid: currentUser.uid, authorName: currentUser.displayName || "KINF 成員", createdAt: serverTimestamp() });
+      $("chat-input").value = "";
+    };
+    $("send-chat-btn").onclick = sendChat;
+    $("chat-input").onkeydown = e => { if (e.key === "Enter") sendChat(); };
+    $("member-search").oninput = renderMembers;
 
     function renderRooms() {
-      const bar = document.getElementById("rooms-bar");
-      const titleEl = document.getElementById("current-room-title");
-      const roomList = [{ id: "general", name: "公共大廳" }, ...allRooms];
-
-      const currentRoom = roomList.find(r => r.id === activeRoomId) || roomList[0];
-      activeRoomId = currentRoom.id;
-      titleEl.textContent = `💬 ${currentRoom.name}`;
-
-      bar.innerHTML = roomList.map(r => `
-        <button class="room-pill ${r.id === activeRoomId ? "active" : ""}" data-room-id="${escapeHtml(r.id)}">
-          ${escapeHtml(r.name)}
-        </button>
-      `).join("");
-
-      bar.querySelectorAll(".room-pill").forEach(btn => {
-        btn.addEventListener("click", () => {
-          activeRoomId = btn.dataset.roomId;
-          renderRooms();
-          renderMessages();
-        });
-      });
+      const list = [{ id: "general", name: "公共大廳" }, ...allRooms];
+      const cur = list.find(r => r.id === activeRoomId) || list[0];
+      activeRoomId = cur.id; $("current-room-title").textContent = `💬 ${cur.name}`;
+      $("rooms-bar").innerHTML = list.map(r => `<button class="room-pill ${r.id===activeRoomId?"active":""}" data-rid="${esc(r.id)}">${esc(r.name)}</button>`).join("");
+      $("rooms-bar").querySelectorAll(".room-pill").forEach(b => b.onclick = () => { activeRoomId = b.dataset.rid; renderRooms(); renderMsgs(); });
     }
 
-    function renderMessages() {
-      const box = document.getElementById("chat-messages");
+    function renderMsgs() {
       const msgs = allMessages.filter(m => (m.roomId || "general") === activeRoomId);
-      if (!msgs.length) {
-        box.innerHTML = `<div class="empty-state">這個聊天室還沒有訊息，來打聲招呼吧！</div>`;
-        return;
-      }
+      const box = $("chat-messages");
+      if (!msgs.length) { box.innerHTML = `<div class="empty-state">這個聊天室還沒有訊息</div>`; return; }
       box.innerHTML = msgs.map(m => {
         const mine = m.authorUid === currentUser?.uid;
-        return `
-          <div class="msg ${mine ? "mine" : ""}">
-            <div class="msg-meta">
-              <span>${escapeHtml(m.authorName || "成員")} · ${formatTime(m.createdAt)}</span>
-              ${!mine ? `<button style="background:none;border:none;cursor:pointer;font-size:11px;padding:0;" data-report-msg="${m.id}" title="檢舉">🚩</button>` : ""}
-            </div>
-            <div class="msg-bubble">${escapeHtml(m.text)}</div>
-          </div>
-        `;
+        return `<div class="msg ${mine?"mine":""}"><div class="msg-meta"><span>${esc(m.authorName||"成員")} · ${fmtTime(m.createdAt)}</span>${!mine?`<button style="background:none;border:none;cursor:pointer;font-size:11px;padding:0;" data-rm="${m.id}">🚩</button>`:""}</div><div class="msg-bubble">${esc(m.text)}</div></div>`;
       }).join("");
       box.scrollTop = box.scrollHeight;
-
-      box.querySelectorAll("[data-report-msg]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const m = msgs.find(x => x.id === btn.dataset.reportMsg);
-          if (m) openReportModal({ type: "message", id: m.id, content: m.text, author: m.authorName });
-        });
-      });
+      box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const m = msgs.find(x => x.id === b.dataset.rm); if (m) openReport({ type: "message", id: m.id, content: m.text, author: m.authorName }); });
     }
 
     function renderMembers() {
-      const q = document.getElementById("member-search").value.trim().toLowerCase();
-      const listEl = document.getElementById("members-list");
+      const q = $("member-search").value.trim().toLowerCase();
       const filtered = allMembers.filter(m => (m.displayName || "").toLowerCase().includes(q));
-      if (!filtered.length) {
-        listEl.innerHTML = `<div class="empty-state">找不到符合的成員</div>`;
-        return;
-      }
-      listEl.innerHTML = filtered.map(m => `
-        <div class="user-row" style="padding:10px 0;border-bottom:1px solid var(--border);">
-          ${m.photoURL ? `<img src="${escapeHtml(m.photoURL)}" class="avatar" />` : `<div class="avatar">${escapeHtml((m.displayName || "K")[0])}</div>`}
-          <div>
-            <div class="user-name">${escapeHtml(m.displayName || "KINF 成員")}</div>
-            <div class="timestamp">${m.uid === currentUser?.uid ? "我自己" : "社群成員"}</div>
-          </div>
-        </div>
-      `).join("");
+      $("members-list").innerHTML = filtered.length ? filtered.map(m => `<div class="user-row" style="padding:10px 0;border-bottom:1px solid var(--border);">${m.photoURL?`<img src="${esc(m.photoURL)}" class="avatar"/>`:`<div class="avatar">${esc((m.displayName||"K")[0])}</div>`}<div><div class="user-name">${esc(m.displayName||"KINF 成員")}</div><div class="timestamp">${m.uid===currentUser?.uid?"我自己":"社群成員"}</div></div></div>`).join("") : `<div class="empty-state">找不到符合的成員</div>`;
     }
 
-    function renderAdminReports() {
-      const listEl = document.getElementById("admin-reports-list");
-      const pendingCount = allReports.filter(r => r.status === "pending").length;
-      const badgeEl = document.getElementById("admin-pending-count");
-      if (badgeEl) badgeEl.textContent = pendingCount > 0 ? `${pendingCount} 件待審 ›` : "›";
-
-      if (!allReports.length) {
-        listEl.innerHTML = `<div class="empty-state">目前沒有任何檢舉案件 🎉</div>`;
-        return;
-      }
-
-      listEl.innerHTML = allReports.map(r => `
-        <div class="card" style="margin-bottom:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span class="report-badge ${r.status === "resolved" ? "resolved" : ""}">
-              ${r.status === "resolved" ? "已處理" : "待審核"}
-            </span>
-            <span class="timestamp">${formatTime(r.createdAt)}</span>
-          </div>
-          <div style="font-size:13px;margin-bottom:6px;">
-            <strong>檢舉類型：</strong>${r.targetType === "post" ? "動態貼文" : "聊天訊息"}
-          </div>
-          <div style="font-size:13px;margin-bottom:6px;">
-            <strong>原因：</strong>${escapeHtml(r.reason || "未填寫")}
-          </div>
-          ${r.note ? `<div style="font-size:13px;margin-bottom:6px;"><strong>補充：</strong>${escapeHtml(r.note)}</div>` : ""}
-          <div style="background:#fff5f5;padding:10px;border-radius:10px;font-size:13px;margin:8px 0;">
-            <strong>${escapeHtml(r.targetAuthor || "未知")}：</strong>${escapeHtml(r.targetContent || "")}
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            ${r.status !== "resolved" ? `
-              <button class="btn btn-danger btn-sm" data-action="delete-target" data-id="${r.id}" data-type="${r.targetType}" data-target-id="${r.targetId}">刪除該內容</button>
-              <button class="btn btn-secondary btn-sm" data-action="resolve" data-id="${r.id}">保留並結案</button>
-            ` : `
-              <button class="btn btn-secondary btn-sm" data-action="remove-report" data-id="${r.id}">移除紀錄</button>
-            `}
-          </div>
-        </div>
-      `).join("");
-
-      listEl.querySelectorAll("button[data-action]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const action = btn.dataset.action;
-          const reportId = btn.dataset.id;
-          if (action === "delete-target") {
-            const col = btn.dataset.type === "post" ? "posts" : "messages";
-            try { await deleteDoc(doc(db, col, btn.dataset.targetId)); } catch (e) {}
-            await updateDoc(doc(db, "reports", reportId), { status: "resolved" });
-            showToast("已刪除違規內容並結案");
-          } else if (action === "resolve") {
-            await updateDoc(doc(db, "reports", reportId), { status: "resolved" });
-            showToast("已保留內容並結案");
-          } else if (action === "remove-report") {
-            await deleteDoc(doc(db, "reports", reportId));
-            showToast("已移除紀錄");
-          }
-        });
+    function renderAdmin() {
+      const pending = allReports.filter(r => r.status === "pending").length;
+      $("admin-pending-count").textContent = pending > 0 ? `${pending} 件待審 ›` : "›";
+      const el = $("admin-reports-list");
+      if (!allReports.length) { el.innerHTML = `<div class="empty-state">目前沒有檢舉案件 🎉</div>`; return; }
+      el.innerHTML = allReports.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="report-badge ${r.status==="resolved"?"resolved":""}">${r.status==="resolved"?"已處理":"待審核"}</span><span class="timestamp">${fmtTime(r.createdAt)}</span></div><div style="font-size:13px;"><strong>類型：</strong>${r.targetType==="post"?"動態":"訊息"} ｜ <strong>原因：</strong>${esc(r.reason)}</div>${r.note?`<div style="font-size:13px;"><strong>說明：</strong>${esc(r.note)}</div>`:""}<div style="background:#fff5f5;padding:8px;border-radius:8px;font-size:13px;margin:8px 0;"><strong>${esc(r.targetAuthor)}：</strong>${esc(r.targetContent)}</div><div style="display:flex;gap:8px;">${r.status!=="resolved"?`<button class="btn btn-danger btn-sm" data-act="del" data-id="${r.id}" data-t="${r.targetType}" data-tid="${r.targetId}">刪除內容</button><button class="btn btn-secondary btn-sm" data-act="ok" data-id="${r.id}">保留結案</button>`:`<button class="btn btn-secondary btn-sm" data-act="rm" data-id="${r.id}">移除紀錄</button>`}</div></div>`).join("");
+      el.querySelectorAll("button[data-act]").forEach(b => b.onclick = async () => {
+        if (b.dataset.act === "del") { try { await deleteDoc(doc(db, b.dataset.t==="post"?"posts":"messages", b.dataset.tid)); } catch(e){} await updateDoc(doc(db, "reports", b.dataset.id), { status: "resolved" }); showToast("已刪除並結案"); }
+        else if (b.dataset.act === "ok") { await updateDoc(doc(db, "reports", b.dataset.id), { status: "resolved" }); showToast("已保留並結案"); }
+        else { await deleteDoc(doc(db, "reports", b.dataset.id)); showToast("已移除紀錄"); }
       });
     }
 
     function initListeners() {
-      // Posts
-      onSnapshot(collection(db, "posts"), (snap) => {
-        const posts = [];
-        snap.forEach(d => posts.push({ id: d.id, ...d.data() }));
-        posts.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
-
-        const listEl = document.getElementById("posts-list");
-        if (!posts.length) {
-          listEl.innerHTML = `<div class="empty-state">還沒有動態，來發第一篇吧！</div>`;
-          return;
-        }
-        listEl.innerHTML = posts.map(p => `
-          <div class="card">
-            <div class="post-header">
-              <div class="user-row">
-                                ${p.authorPhoto ? `<img src="${escapeHtml(p.authorPhoto)}" class="avatar" />` : `<div class="avatar">${escapeHtml((p.authorName || "K")[0])}</div>`}
-                <div>
-                  <div class="user-name">${escapeHtml(p.authorName || "KINF 成員")}</div>
-                  <div class="timestamp">${formatTime(p.createdAt)}</div>
-                </div>
-              </div>
-              ${p.authorUid === currentUser?.uid ? `<button class="btn btn-secondary btn-sm" data-del-post="${p.id}">刪除</button>` : `<button class="btn btn-danger btn-sm" data-report-post="${p.id}">🚩 檢舉</button>`}
-            </div>
-            <div class="post-content">${escapeHtml(p.text)}</div>
-          </div>
-        `).join("");
-
-        listEl.querySelectorAll("[data-del-post]").forEach(btn => {
-          btn.addEventListener("click", async () => {
-            await deleteDoc(doc(db, "posts", btn.dataset.delPost));
-            showToast("已刪除貼文");
-          });
-        });
-
-        listEl.querySelectorAll("[data-report-post]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const p = posts.find(x => x.id === btn.dataset.reportPost);
-            if (p) openReportModal({ type: "post", id: p.id, content: p.text, author: p.authorName });
-          });
-        });
+      onSnapshot(collection(db, "posts"), snap => {
+        const posts = []; snap.forEach(d => posts.push({ id: d.id, ...d.data() }));
+        posts.sort((a, b) => getMs(b.createdAt) - getMs(a.createdAt));
+        const el = $("posts-list");
+        if (!posts.length) { el.innerHTML = `<div class="empty-state">還沒有動態，來發第一篇吧！</div>`; return; }
+        el.innerHTML = posts.map(p => `<div class="card"><div class="post-header"><div class="user-row">${p.authorPhoto?`<img src="${esc(p.authorPhoto)}" class="avatar"/>`:`<div class="avatar">${esc((p.authorName||"K")[0])}</div>`}<div><div class="user-name">${esc(p.authorName||"KINF 成員")}</div><div class="timestamp">${fmtTime(p.createdAt)}</div></div></div>${p.authorUid===currentUser?.uid?`<button class="btn btn-secondary btn-sm" data-dp="${p.id}">刪除</button>`:`<button class="btn btn-danger btn-sm" data-rp="${p.id}">🚩 檢舉</button>`}</div><div class="post-content">${esc(p.text)}</div></div>`).join("");
+        el.querySelectorAll("[data-dp]").forEach(b => b.onclick = async () => { await deleteDoc(doc(db, "posts", b.dataset.dp)); showToast("已刪除貼文"); });
+        el.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { const p = posts.find(x => x.id === b.dataset.rp); if (p) openReport({ type: "post", id: p.id, content: p.text, author: p.authorName }); });
       });
-
-      // Rooms
-      onSnapshot(collection(db, "rooms"), (snap) => {
-        allRooms = [];
-        snap.forEach(d => allRooms.push({ id: d.id, ...d.data() }));
-        allRooms.sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
-        renderRooms();
-      });
-
-      // Chat messages
-      onSnapshot(collection(db, "messages"), (snap) => {
-        allMessages = [];
-        snap.forEach(d => allMessages.push({ id: d.id, ...d.data() }));
-        allMessages.sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
-        renderMessages();
-      });
-
-      // Members
-      onSnapshot(collection(db, "users"), (snap) => {
-        allMembers = [];
-        snap.forEach(d => allMembers.push(d.data()));
-        renderMembers();
-      });
-
-      // Admin Reports
-      onSnapshot(collection(db, "reports"), (snap) => {
-        allReports = [];
-        snap.forEach(d => allReports.push({ id: d.id, ...d.data() }));
-        allReports.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
-        renderAdminReports();
-      });
+      onSnapshot(collection(db, "rooms"), snap => { allRooms = []; snap.forEach(d => allRooms.push({ id: d.id, ...d.data() })); allRooms.sort((a, b) => getMs(a.createdAt) - getMs(b.createdAt)); renderRooms(); });
+      onSnapshot(collection(db, "messages"), snap => { allMessages = []; snap.forEach(d => allMessages.push({ id: d.id, ...d.data() })); allMessages.sort((a, b) => getMs(a.createdAt) - getMs(b.createdAt)); renderMsgs(); });
+      onSnapshot(collection(db, "users"), snap => { allMembers = []; snap.forEach(d => allMembers.push(d.data())); renderMembers(); });
+      onSnapshot(collection(db, "reports"), snap => { allReports = []; snap.forEach(d => allReports.push({ id: d.id, ...d.data() })); allReports.sort((a, b) => getMs(b.createdAt) - getMs(a.createdAt)); renderAdmin(); });
     }
   </script>
 </body>
