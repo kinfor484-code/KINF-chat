@@ -1,0 +1,20 @@
+{
+  "name": "KINF 安心社群",
+  "short_name": "KINF",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#4f46e5",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192/4f46e5/ffffff?text=KINF",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512/4f46e5/ffffff?text=KINF",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
