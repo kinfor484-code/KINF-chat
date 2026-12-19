@@ -516,12 +516,12 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyA5s50uF5W9g0jU4K6h7H2wZ2tY7v8X9Y0Z",
+      apiKey: "AIzaSyAdlHOuENjJJP83i5kPyy8Fv4at88dfoc8",
       authDomain: "kinf-98007.firebaseapp.com",
       projectId: "kinf-98007",
       storageBucket: "kinf-98007.firebasestorage.app",
-      messagingSenderId: "1000000000000",
-      appId: "1:1000000000000:web:0000000000000000000000"
+      messagingSenderId: "120336343547",
+      appId: "1:120336343547:web:dfa33d6c79a57fac17eb5e"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -577,7 +577,6 @@
             ctx.drawImage(img, 0, 0, w, h);
             const dataUrl = canvas.toDataURL("image/jpeg", quality);
             if (dataUrl.length > 900000) {
-              // Retry with stronger compression
               resolve(canvas.toDataURL("image/jpeg", 0.45));
             } else {
               resolve(dataUrl);
