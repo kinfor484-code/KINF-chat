@@ -1,17 +1,15 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#6366f1">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
-  <meta name="apple-mobile-web-app-title" content="KINF">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
   <title>KINF 社群</title>
-    <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#6366f1">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="apple-mobile-web-app-title" content="KINF">
   <style>
     :root {
       --primary: #6366f1;
@@ -544,7 +542,7 @@
     }
     .nav-badge.show { display: inline-block; }
 
-    /* Modal (安心公約 & 個人主頁) */
+    /* Modal (安心公約 / 個人主頁 / 管理員後台) */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -749,6 +747,14 @@
         </div>
         <span>›</span>
       </button>
+
+      <button class="pledge-card-btn" id="open-admin-btn" style="display:none; background:#fef2f2; border-color:#fecaca; color:#b91c1c;">
+        <div>
+          🛡️ 管理員審核後台
+          <small>檢視待審檢舉案件（僅管理員可見）</small>
+        </div>
+        <span id="admin-pending-count">›</span>
+      </button>
     </section>
 
     <!-- Bottom Nav -->
@@ -820,6 +826,17 @@
     </div>
   </div>
 
+  <!-- 管理員審核後台 Modal -->
+  <div class="modal-overlay" id="admin-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🛡️ 管理員待審清單（真人決定）</h3>
+        <button class="close-btn" id="close-admin-btn">×</button>
+      </div>
+      <div class="modal-body" id="admin-reports-list"></div>
+    </div>
+  </div>
+
   <!-- Image Lightbox -->
   <div id="lightbox">
     <img id="lightbox-img" src="" alt="">
@@ -861,6 +878,73 @@
     let pendingPostImage = null;
     let membersMap = {};
     let viewingProfileUid = null;
+
+    // ⚠️ 請改成你自己的 Google 登入信箱（管理員專用）
+    const ADMIN_EMAIL = "你的信箱@gmail.com";
+    let allReports = [];
+    const isAdmin = () => currentUser?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+    async function submitReport(type, targetId, targetUid, targetName, previewText) {
+      const reason = prompt(`檢舉 ${targetName || "成員"} 的內容：\n請簡短填寫檢舉原因（此檢舉不會自動刪文，將交由真人管理員審核）`);
+      if (!reason || !reason.trim()) return;
+      await addDoc(collection(db, "reports"), {
+        type,
+        targetId,
+        targetUid: targetUid || "",
+        targetName: targetName || "成員",
+        preview: (previewText || "").slice(0, 120),
+        reason: reason.trim(),
+        reporterUid: currentUser.uid,
+        reporterName: currentUser.displayName || "成員",
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+      alert("已送出檢舉！真人管理員會親自審核後再決定處理方式。");
+    }
+
+    const adminModal = document.getElementById("admin-modal");
+    document.getElementById("open-admin-btn").onclick = () => {
+      renderAdminReports();
+      adminModal.classList.add("open");
+    };
+    document.getElementById("close-admin-btn").onclick = () => adminModal.classList.remove("open");
+    adminModal.onclick = (e) => { if (e.target === adminModal) adminModal.classList.remove("open"); };
+
+    function renderAdminReports() {
+      const box = document.getElementById("admin-reports-list");
+      const badge = document.getElementById("admin-pending-count");
+      const pending = allReports.filter(r => r.status === "pending");
+      badge.textContent = pending.length > 0 ? `(${pending.length}) ›` : "›";
+      box.innerHTML = "";
+      if (pending.length === 0) {
+        box.innerHTML = `<div class="empty-hint">目前沒有待審核的檢舉案件 ✨</div>`;
+        return;
+      }
+      pending.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "pledge-item";
+        card.innerHTML = `
+          <h5>${r.type === "post" ? "📝 貼文檢舉" : "💬 訊息檢舉"} · 被檢舉人：${escapeHtml(r.targetName)}</h5>
+          <p style="color:var(--muted); font-size:0.8rem; margin-bottom:6px;">檢舉人：${escapeHtml(r.reporterName)} · ${formatTime(r.createdAt)}</p>
+          <p style="background:#f9fafb; padding:8px; border-radius:8px; margin-bottom:6px;"><strong>內容預覽：</strong>${escapeHtml(r.preview || "（圖片內容）")}</p>
+          <p style="margin-bottom:10px;"><strong>檢舉原因：</strong>${escapeHtml(r.reason)}</p>
+          <div style="display:flex; gap:8px;">
+            <button class="secondary-btn" data-dismiss="${r.id}">✓ 駁回（保留內容）</button>
+            <button class="danger-btn" data-remove="${r.id}">🗑 真人刪除內容</button>
+          </div>
+        `;
+        card.querySelector(`[data-dismiss="${r.id}"]`).onclick = async () => {
+          await updateDoc(doc(db, "reports", r.id), { status: "dismissed" });
+        };
+        card.querySelector(`[data-remove="${r.id}"]`).onclick = async () => {
+          if (!confirm("確定要以管理員身分刪除這則被檢舉的內容嗎？")) return;
+          const colName = r.type === "post" ? "posts" : "messages";
+          try { await deleteDoc(doc(db, colName, r.targetId)); } catch (e) {}
+          await updateDoc(doc(db, "reports", r.id), { status: "removed" });
+        };
+        box.appendChild(card);
+      });
+    }
 
     // Helpers
     function escapeHtml(str = "") {
@@ -1141,451 +1225,3 @@
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-        document.getElementById(`view-${tab}`).classList.add("active");
-        document.getElementById("header-title").textContent = tabTitles[tab];
-      };
-    });
-
-    // 建立貼文卡片
-    function createPostCard(p, prefix = "feed-") {
-      const pid = p.id;
-      const likes = p.likes || [];
-      const isLiked = likes.includes(currentUser.uid);
-      const comments = p.comments || [];
-
-      const card = document.createElement("div");
-      card.className = "post-card";
-      card.innerHTML = `
-        <div class="post-header">
-          <div class="post-author">
-            <img src="${escapeHtml(p._photo)}" alt="">
-            <div>
-              <div class="name">${escapeHtml(p._name)}</div>
-              <div class="time">
-                <span>${formatTime(p.createdAt)}</span>
-                <span class="vis-badge">${getVisLabel(p._visibility)}</span>
-              </div>
-            </div>
-          </div>
-          ${p.uid === currentUser.uid ? `<button class="delete-icon-btn" title="刪除貼文" data-del-post="${pid}">🗑</button>` : ""}
-        </div>
-        ${p.text ? `<div class="post-text">${escapeHtml(p.text)}</div>` : ""}
-        ${p.image ? `<img class="post-img" src="${p.image}" alt="貼文圖片">` : ""}
-        <div class="post-actions">
-          <button class="action-btn ${isLiked ? 'liked' : ''}" data-like="${pid}">
-            ${isLiked ? '❤️' : '🤍'} 讚 (${likes.length})
-          </button>
-          <button class="action-btn" data-toggle-cmt="${pid}">
-            💬 留言 (${comments.length})
-          </button>
-        </div>
-        <div class="comments-section" id="${prefix}cmt-${pid}">
-          ${comments.map(c => `<div class="comment-item"><strong>${escapeHtml(c.name || c.displayName || '成員')}</strong>${escapeHtml(c.text)}</div>`).join("")}
-          <form class="comment-form" data-cmt-form="${pid}">
-            <input type="text" placeholder="寫下留言..." required>
-            <button type="submit" class="primary-btn" style="padding:5px 12px; font-size:0.82rem; border-radius:999px;">送出</button>
-          </form>
-        </div>
-      `;
-
-      card.querySelector(".post-author").onclick = () => openUserProfile(p.uid);
-
-      const imgEl = card.querySelector(".post-img");
-      if (imgEl) imgEl.onclick = () => openLightbox(p.image);
-
-      const delBtn = card.querySelector(`[data-del-post="${pid}"]`);
-      if (delBtn) {
-        delBtn.onclick = async () => {
-          if (confirm("確定要刪除這則貼文嗎？")) {
-            await deleteDoc(doc(db, "posts", pid));
-          }
-        };
-      }
-
-      card.querySelector(`[data-like="${pid}"]`).onclick = async () => {
-        await updateDoc(doc(db, "posts", pid), {
-          likes: isLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
-        });
-      };
-
-      card.querySelector(`[data-toggle-cmt="${pid}"]`).onclick = () => {
-        document.getElementById(`${prefix}cmt-${pid}`).classList.toggle("open");
-      };
-
-      card.querySelector(`[data-cmt-form="${pid}"]`).onsubmit = async (e) => {
-        e.preventDefault();
-        const inp = e.target.querySelector("input");
-        const val = inp.value.trim();
-        if (!val) return;
-        await updateDoc(doc(db, "posts", pid), {
-          comments: arrayUnion({ uid: currentUser.uid, name: currentUser.displayName || "成員", text: val, at: Date.now() })
-        });
-        inp.value = "";
-      };
-
-      return card;
-    }
-
-    function renderFeed() {
-      const list = document.getElementById("feed-list");
-      list.innerHTML = "";
-      let filtered = [];
-      const friendsSet = getFriendUidsSet();
-
-      if (currentFeedTab === "explore") {
-        filtered = allPosts.filter(p => p._visibility === "public");
-        if (exploreSort === "popular") {
-          filtered.sort((a, b) => {
-            const scoreA = (a.likes?.length || 0) + (a.comments?.length || 0);
-            const scoreB = (b.likes?.length || 0) + (b.comments?.length || 0);
-            if (scoreB !== scoreA) return scoreB - scoreA;
-            return getMillis(b.createdAt) - getMillis(a.createdAt);
-          });
-        } else {
-          filtered.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
-        }
-      } else {
-        // 好友分頁：顯示自己（公開／僅限好友）＋ 已成為好友的人（公開／僅限好友）
-        filtered = allPosts.filter(p => {
-          if (p._visibility === "private") return false;
-          return p.uid === currentUser.uid || friendsSet.has(p.uid);
-        });
-        filtered.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
-      }
-
-      if (filtered.length === 0) {
-        list.innerHTML = currentFeedTab === "friends"
-          ? `<div class="empty-hint">目前好友圈還沒有貼文 ✨<br><small>到「成員」分頁加朋友，或發一篇「👥 僅限好友」吧！</small></div>`
-          : `<div class="empty-hint">探索廣場還沒有公開貼文，來發第一篇吧！</div>`;
-        return;
-      }
-
-      filtered.forEach(p => list.appendChild(createPostCard(p, "feed-")));
-    }
-
-    function initListeners() {
-      // Posts
-      const postsQ = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-      onSnapshot(postsQ, (snap) => {
-        allPosts = [];
-        let myPosts = 0;
-        snap.forEach(docSnap => {
-          const p = docSnap.data();
-          const authorName = p.name || p.displayName || "成員";
-          const authorPhoto = p.photo || p.photoURL || "";
-          if (p.uid === currentUser.uid) myPosts++;
-          if (p.uid) membersMap[p.uid] = { uid: p.uid, name: authorName, photo: authorPhoto, email: p.email || "" };
-
-          allPosts.push({
-            id: docSnap.id,
-            ...p,
-            _name: authorName,
-            _photo: authorPhoto,
-            _visibility: p.visibility || "public"
-          });
-        });
-        document.getElementById("stat-posts").textContent = myPosts;
-        renderFeed();
-        renderMembers();
-        if (viewingProfileUid) renderUserProfileModal();
-      });
-
-      // Rooms
-      const roomsQ = query(collection(db, "rooms"), orderBy("createdAt", "asc"));
-      onSnapshot(roomsQ, (snap) => {
-        allRooms = [{ id: "lobby", name: "大廳", createdBy: null }];
-        snap.forEach(d => allRooms.push({ id: d.id, ...d.data() }));
-        if (!allRooms.find(r => r.id === currentRoomId)) {
-          currentRoomId = "lobby";
-        }
-        renderRooms();
-        renderMessages();
-      });
-
-      // Messages
-      onSnapshot(collection(db, "messages"), (snap) => {
-        allMessages = [];
-        let myMsgs = 0;
-        snap.forEach(docSnap => {
-          const m = docSnap.data();
-          const authorName = m.name || m.displayName || "成員";
-          const authorPhoto = m.photo || m.photoURL || "";
-          if (m.uid === currentUser.uid) myMsgs++;
-          if (m.uid) membersMap[m.uid] = { uid: m.uid, name: authorName, photo: authorPhoto, email: m.email || "" };
-          allMessages.push({
-            id: docSnap.id,
-            ...m,
-            _roomId: m.roomId || "lobby",
-            _name: authorName,
-            _photo: authorPhoto
-          });
-        });
-        allMessages.sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
-        document.getElementById("stat-msgs").textContent = myMsgs;
-        renderMessages();
-        renderMembers();
-        if (viewingProfileUid) renderUserProfileModal();
-      });
-
-      // Friendships
-      onSnapshot(collection(db, "friendships"), (snap) => {
-        allFriendships = [];
-        snap.forEach(d => allFriendships.push({ id: d.id, ...d.data() }));
-        document.getElementById("stat-friends").textContent = getFriendUidsSet().size;
-        renderMembers();
-        renderFeed();
-        if (viewingProfileUid) renderUserProfileModal();
-      });
-    }
-
-    // Post Image Selection
-    document.getElementById("post-img-input").onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        pendingPostImage = await compressImage(file);
-        document.getElementById("post-img-preview-el").src = pendingPostImage;
-        document.getElementById("post-img-preview").style.display = "inline-block";
-      } catch (err) {
-        alert("圖片處理失敗，請換一張照片試試。");
-      }
-      e.target.value = "";
-    };
-    document.getElementById("remove-post-img").onclick = () => {
-      pendingPostImage = null;
-      document.getElementById("post-img-preview").style.display = "none";
-    };
-
-    // Publish Post
-    document.getElementById("post-submit-btn").onclick = async () => {
-      const inp = document.getElementById("post-input");
-      const text = inp.value.trim();
-      const visibility = document.getElementById("post-visibility").value;
-      if (!text && !pendingPostImage) return;
-      const btn = document.getElementById("post-submit-btn");
-      btn.disabled = true;
-      btn.textContent = "發佈中...";
-      try {
-        await addDoc(collection(db, "posts"), {
-          uid: currentUser.uid,
-          name: currentUser.displayName || "成員",
-          photo: currentUser.photoURL || "",
-          email: currentUser.email || "",
-          text,
-          image: pendingPostImage || null,
-          visibility,
-          likes: [],
-          comments: [],
-          createdAt: serverTimestamp()
-        });
-        inp.value = "";
-        pendingPostImage = null;
-        document.getElementById("post-img-preview").style.display = "none";
-        if (visibility === "private") {
-          alert("已發佈為「🔒 僅限自己」，可以在你的個人主頁查看！");
-        }
-      } catch (err) {
-        alert("發佈失敗：" + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "發佈";
-      }
-    };
-
-    // Rooms
-    function renderRooms() {
-      const bar = document.getElementById("rooms-bar");
-      bar.innerHTML = "";
-      allRooms.forEach(r => {
-        const b = document.createElement("button");
-        b.className = "room-pill" + (r.id === currentRoomId ? " active" : "");
-        b.textContent = `# ${r.name}`;
-        b.onclick = () => {
-          currentRoomId = r.id;
-          renderRooms();
-          renderMessages();
-        };
-        bar.appendChild(b);
-      });
-      const addBtn = document.createElement("button");
-      addBtn.className = "add-room-btn";
-      addBtn.textContent = "＋";
-      addBtn.title = "新增聊天室";
-      addBtn.onclick = createRoom;
-      bar.appendChild(addBtn);
-
-      const roomObj = allRooms.find(r => r.id === currentRoomId) || allRooms[0];
-      currentRoomData = roomObj;
-      document.getElementById("current-room-label").textContent = `# ${roomObj.name}`;
-      const delRoomBtn = document.getElementById("delete-room-btn");
-      if (roomObj.id !== "lobby" && roomObj.createdBy === currentUser?.uid) {
-        delRoomBtn.style.display = "inline-block";
-      } else {
-        delRoomBtn.style.display = "none";
-      }
-    }
-
-    async function createRoom() {
-      const name = prompt("請輸入新聊天室名稱：");
-      if (!name || !name.trim()) return;
-      const docRef = await addDoc(collection(db, "rooms"), {
-        name: name.trim(),
-        createdBy: currentUser.uid,
-        createdAt: serverTimestamp()
-      });
-      currentRoomId = docRef.id;
-      renderRooms();
-      renderMessages();
-    }
-
-    document.getElementById("delete-room-btn").onclick = async () => {
-      if (!currentRoomData || currentRoomData.id === "lobby") return;
-      if (confirm(`確定要刪除「# ${currentRoomData.name}」聊天室嗎？`)) {
-        await deleteDoc(doc(db, "rooms", currentRoomData.id));
-        currentRoomId = "lobby";
-        renderRooms();
-        renderMessages();
-      }
-    };
-
-    function renderMessages() {
-      const box = document.getElementById("messages");
-      box.innerHTML = "";
-      const filtered = allMessages.filter(m => m._roomId === currentRoomId);
-      filtered.forEach(m => {
-        const isMine = m.uid === currentUser.uid;
-        const div = document.createElement("div");
-        div.className = "msg" + (isMine ? " mine" : "");
-        div.innerHTML = `
-          <img class="avatar" src="${escapeHtml(m._photo || '')}" alt="">
-          <div class="msg-content">
-            <div class="msg-meta">
-              <span>${escapeHtml(m._name || '成員')} · ${formatTime(m.createdAt)}</span>
-              ${isMine ? `<button class="msg-del-btn" title="刪除訊息">🗑</button>` : ""}
-            </div>
-            ${m.text ? `<div class="msg-bubble">${escapeHtml(m.text)}</div>` : ""}
-            ${m.image ? `<img class="msg-img" src="${m.image}" alt="聊天圖片">` : ""}
-          </div>
-        `;
-        div.querySelector(".avatar").onclick = () => openUserProfile(m.uid);
-        div.querySelector(".msg-meta span").onclick = () => openUserProfile(m.uid);
-        const imgEl = div.querySelector(".msg-img");
-        if (imgEl) imgEl.onclick = () => openLightbox(m.image);
-        const delBtn = div.querySelector(".msg-del-btn");
-        if (delBtn) {
-          delBtn.onclick = async () => {
-            if (confirm("確定要刪除這則訊息嗎？")) {
-              await deleteDoc(doc(db, "messages", m.id));
-            }
-          };
-        }
-        box.appendChild(div);
-      });
-      box.scrollTop = box.scrollHeight;
-    }
-
-    // Send text message
-    document.getElementById("chat-form").onsubmit = async (e) => {
-      e.preventDefault();
-      const inp = document.getElementById("chat-input");
-      const text = inp.value.trim();
-      if (!text) return;
-      inp.value = "";
-      await addDoc(collection(db, "messages"), {
-        roomId: currentRoomId,
-        uid: currentUser.uid,
-        name: currentUser.displayName || "成員",
-        photo: currentUser.photoURL || "",
-        email: currentUser.email || "",
-        text,
-        createdAt: serverTimestamp()
-      });
-    };
-
-    // Send chat image
-    document.getElementById("chat-img-input").onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const dataUrl = await compressImage(file);
-        await addDoc(collection(db, "messages"), {
-          roomId: currentRoomId,
-          uid: currentUser.uid,
-          name: currentUser.displayName || "成員",
-          photo: currentUser.photoURL || "",
-          email: currentUser.email || "",
-          text: "",
-          image: dataUrl,
-          createdAt: serverTimestamp()
-        });
-      } catch (err) {
-        alert("圖片傳送失敗：" + err.message);
-      }
-      e.target.value = "";
-    };
-
-    // Members list + Friend Requests
-    function renderMembers() {
-      const reqWrap = document.getElementById("friend-requests-section");
-      const badge = document.getElementById("members-badge");
-      reqWrap.innerHTML = "";
-
-      const incoming = allFriendships.filter(
-        f => f.status === "pending" && Array.isArray(f.users) && f.users.includes(currentUser?.uid) && f.requester !== currentUser?.uid
-      );
-
-      if (incoming.length > 0) {
-        badge.textContent = incoming.length;
-        badge.classList.add("show");
-        const lbl = document.createElement("div");
-        lbl.className = "section-label";
-        lbl.style.color = "var(--primary-dark)";
-        lbl.textContent = `待確認的好友邀請 (${incoming.length})`;
-        reqWrap.appendChild(lbl);
-
-        incoming.forEach(f => {
-          const fromUid = f.requester;
-          const m = membersMap[fromUid] || { name: "成員", photo: "", email: "" };
-          const div = document.createElement("div");
-          div.className = "member-card request-card";
-          div.innerHTML = `
-            <div class="member-card-left">
-              <img src="${escapeHtml(m.photo || '')}" alt="">
-              <div>
-                <strong>${escapeHtml(m.name || '成員')}</strong>
-                <div style="font-size:0.78rem; color:var(--muted);">想加你為好友</div>
-              </div>
-            </div>
-          `;
-          div.querySelector(".member-card-left").onclick = () => openUserProfile(fromUid);
-          div.appendChild(createFriendActionEl(fromUid));
-          reqWrap.appendChild(div);
-        });
-      } else {
-        badge.classList.remove("show");
-      }
-
-      const list = document.getElementById("members-list");
-      list.innerHTML = "";
-      Object.entries(membersMap).forEach(([uid, m]) => {
-        const div = document.createElement("div");
-        div.className = "member-card";
-        div.innerHTML = `
-          <div class="member-card-left">
-            <img src="${escapeHtml(m.photo || '')}" alt="">
-            <div>
-              <strong>${escapeHtml(m.name || '成員')}${uid === currentUser?.uid ? '（我）' : ''}</strong>
-              <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(m.email || '')}</div>
-            </div>
-          </div>
-        `;
-        div.querySelector(".member-card-left").onclick = () => openUserProfile(uid);
-        if (uid !== currentUser?.uid) {
-          div.appendChild(createFriendActionEl(uid));
-        }
-        list.appendChild(div);
-      });
-    }
-  </script>
-</body>
-</html>
