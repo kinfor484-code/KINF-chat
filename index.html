@@ -1031,4 +1031,64 @@
           <div class="card">
             <div class="post-header">
               <div class="user-row">
-                ${p.authorPhoto ? `<img src="${escapeHtml(p.authorPhoto
+                                ${p.authorPhoto ? `<img src="${escapeHtml(p.authorPhoto)}" class="avatar" />` : `<div class="avatar">${escapeHtml((p.authorName || "K")[0])}</div>`}
+                <div>
+                  <div class="user-name">${escapeHtml(p.authorName || "KINF 成員")}</div>
+                  <div class="timestamp">${formatTime(p.createdAt)}</div>
+                </div>
+              </div>
+              ${p.authorUid === currentUser?.uid ? `<button class="btn btn-secondary btn-sm" data-del-post="${p.id}">刪除</button>` : `<button class="btn btn-danger btn-sm" data-report-post="${p.id}">🚩 檢舉</button>`}
+            </div>
+            <div class="post-content">${escapeHtml(p.text)}</div>
+          </div>
+        `).join("");
+
+        listEl.querySelectorAll("[data-del-post]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            await deleteDoc(doc(db, "posts", btn.dataset.delPost));
+            showToast("已刪除貼文");
+          });
+        });
+
+        listEl.querySelectorAll("[data-report-post]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const p = posts.find(x => x.id === btn.dataset.reportPost);
+            if (p) openReportModal({ type: "post", id: p.id, content: p.text, author: p.authorName });
+          });
+        });
+      });
+
+      // Rooms
+      onSnapshot(collection(db, "rooms"), (snap) => {
+        allRooms = [];
+        snap.forEach(d => allRooms.push({ id: d.id, ...d.data() }));
+        allRooms.sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
+        renderRooms();
+      });
+
+      // Chat messages
+      onSnapshot(collection(db, "messages"), (snap) => {
+        allMessages = [];
+        snap.forEach(d => allMessages.push({ id: d.id, ...d.data() }));
+        allMessages.sort((a, b) => getMillis(a.createdAt) - getMillis(b.createdAt));
+        renderMessages();
+      });
+
+      // Members
+      onSnapshot(collection(db, "users"), (snap) => {
+        allMembers = [];
+        snap.forEach(d => allMembers.push(d.data()));
+        renderMembers();
+      });
+
+      // Admin Reports
+      onSnapshot(collection(db, "reports"), (snap) => {
+        allReports = [];
+        snap.forEach(d => allReports.push({ id: d.id, ...d.data() }));
+        allReports.sort((a, b) => getMillis(b.createdAt) - getMillis(a.createdAt));
+        renderAdminReports();
+      });
+    }
+  </script>
+</body>
+</html>
